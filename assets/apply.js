@@ -12,11 +12,17 @@
       sub: "This helps us understand what kind of project we'd be working on with you.",
       choices: ["I'm building on a lot right now", 'I have a deal under contract or in due diligence',
                 'I own a lot and want to build on it', "I'm looking for a lot to build on"] },
-    { key: 'problems', type: 'long', required: true,
-      title: "Please describe the main problems you'd need help with?",
-      sub: 'The more specific you are, the more useful your Strategy Session will be.' },
-    { key: 'why_now', type: 'long', required: true,
-      title: 'Why are you looking for development guidance right now?' },
+    { key: 'help_with', type: 'multi', required: true,
+      title: 'What do you need the most help with right now?',
+      sub: 'Select all that apply.',
+      choices: ["I've never done a ground-up build and don't know the steps", "I'm worried about making an expensive mistake",
+                "I don't have builders or contractors I trust", "I don't know how to run the numbers on a deal",
+                "I can't find good land or off-market deals", 'My current strategy (flips, rentals, wholesaling) has thin margins'] },
+    { key: 'timing', type: 'choice', required: true,
+      title: "What's making now the right time for you?",
+      choices: ['I have land or a lot ready to build on', "I'm looking at a deal or I'm under contract",
+                'I have capital sitting there that needs to work', 'A current project needs help now',
+                "I'm done with small profits from flips, rentals or wholesaling", 'I want income outside my 9-5'] },
     { key: 'name', type: 'text', required: true, contact: true, autocomplete: 'given-name',
       title: 'What is your first name' },
     { key: 'phone', type: 'phone', required: true, contact: true,
@@ -60,7 +66,11 @@
   }
   function save(step, done, noCal) {
     var a = S.answers, answers = {};
-    QUESTIONS.forEach(function (q) { if (!q.contact && a[q.key]) answers[q.key] = a[q.key]; });
+    QUESTIONS.forEach(function (q) {
+      if (q.contact || !a[q.key]) return;
+      if (q.type === 'multi') { if (a[q.key].length) answers[q.key] = a[q.key].join('; '); }
+      else answers[q.key] = a[q.key];
+    });
     var body = { v: visitId(), step: step, done: !!done, noCalendar: !!noCal, answers: answers,
       utm: (window.phTrack && window.phTrack.utm) || {}, device: device(), seconds: secondsOnForm(),
       contact: { name: a.name || null, email: a.email || null, phone: fullPhone() || null } };
@@ -119,6 +129,13 @@
         return '<button type="button" class="pa-choice' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on + '" data-choice="' + esc(c) + '">' +
           '<span class="pa-key">' + String.fromCharCode(65 + k) + '</span><span>' + esc(c) + '</span></button>';
       }).join('') + '</div>';
+    } else if (q.type === 'multi') {
+      var picked = Array.isArray(val) ? val : [];
+      h += '<div class="pa-choices" role="group" aria-labelledby="pa-title">' + q.choices.map(function (c, k) {
+        var on = picked.indexOf(c) !== -1;
+        return '<button type="button" class="pa-choice pa-choice--multi' + (on ? ' is-on' : '') + '" role="checkbox" aria-checked="' + on + '" data-multi="' + esc(c) + '">' +
+          '<span class="pa-key">' + (on ? '\u2713' : String.fromCharCode(65 + k)) + '</span><span>' + esc(c) + '</span></button>';
+      }).join('') + '</div>';
     } else if (q.type === 'long') {
       h += '<textarea class="pa-input pa-input--long" id="pa-input" rows="3" maxlength="5000" placeholder="Type your answer here..." aria-labelledby="pa-title">' + esc(val) + '</textarea>' +
         '<p class="pa-hint"><b>Shift ⇧ + Enter ↵</b> to make a line break</p>';
@@ -136,7 +153,7 @@
       '<div class="pa-nav">' +
       '<button type="button" class="pa-btn" id="pa-next">' + (S.i === N - 1 ? 'Submit' : 'Continue') + ARROW + '</button>' +
       (S.i > 0 ? '<button type="button" class="pa-back" id="pa-back">Back</button>' : '') +
-      (q.type !== 'choice' ? '<span class="pa-enter">press <b>Enter ↵</b></span>' : '') +
+      (q.type !== 'choice' && q.type !== 'multi' ? '<span class="pa-enter">press <b>Enter ↵</b></span>' : '') +
       '</div></div>';
     root.innerHTML = h;
     updateNext();
@@ -181,6 +198,7 @@
   }
   function problem(q) {
     var v = S.answers[q.key] || '';
+    if (q.type === 'multi') return q.required && !(Array.isArray(v) && v.length) ? 'Please choose at least one option' : '';
     if (q.required && !String(v).trim()) return q.type === 'choice' ? 'Please choose an option' : 'Please fill this in';
     if (q.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Please enter a valid email address';
     if (q.type === 'phone' && v) {
@@ -224,6 +242,19 @@
 
   /* ====== events ====== */
   root.addEventListener('click', function (e) {
+    var m = e.target.closest('[data-multi]');
+    if (m) {
+      var q = QUESTIONS[S.i], pick = Array.isArray(S.answers[q.key]) ? S.answers[q.key].slice() : [];
+      var val = m.getAttribute('data-multi'), at = pick.indexOf(val);
+      if (at === -1) pick.push(val); else pick.splice(at, 1);
+      S.answers[q.key] = q.choices.filter(function (c) { return pick.indexOf(c) !== -1; });
+      var on = at === -1;
+      m.classList.toggle('is-on', on); m.setAttribute('aria-checked', on);
+      m.querySelector('.pa-key').textContent = on ? '\u2713' : String.fromCharCode(65 + q.choices.indexOf(val));
+      document.getElementById('pa-err').textContent = '';
+      updateNext(); persist(); markStarted();
+      return;
+    }
     var c = e.target.closest('.pa-choice');
     if (c) {
       S.answers[QUESTIONS[S.i].key] = c.getAttribute('data-choice');
@@ -257,7 +288,7 @@
     if (S.end) return;
     var q = QUESTIONS[S.i];
     if (e.key === 'Enter' && e.target.id === 'pa-input' && !(q.type === 'long' && e.shiftKey)) { e.preventDefault(); next(); return; }
-    if (q.type === 'choice' && !e.metaKey && !e.ctrlKey && /^[a-z]$/i.test(e.key) && e.target.tagName !== 'INPUT') {
+    if ((q.type === 'choice' || q.type === 'multi') && !e.metaKey && !e.ctrlKey && /^[a-z]$/i.test(e.key) && e.target.tagName !== 'INPUT') {
       var b = root.querySelectorAll('.pa-choice')[e.key.toUpperCase().charCodeAt(0) - 65];
       if (b) { e.preventDefault(); b.click(); }
     }

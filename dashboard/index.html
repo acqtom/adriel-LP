@@ -332,8 +332,8 @@
      Form steps and answer columns. These get updated to match the custom form when it's built. */
   var FORM_STEPS = [
     'Which situation best describes you?',
-    'Main problems they need help with',
-    'Why guidance right now',
+    'Needs the most help with',
+    'Why now is the right time',
     'First name',
     'Phone number',
     'Email',
@@ -342,8 +342,8 @@
   ];
   var ANSWER_COLS = [
     { key: 'situation', label: 'Situation', wide: true },
-    { key: 'problems', label: 'Main problems', wide: true },
-    { key: 'why_now', label: 'Why now', wide: true },
+    { key: 'help_with', label: 'Needs help with', wide: true, fallback: 'problems' },
+    { key: 'timing', label: 'Why now', wide: true, fallback: 'why_now' },
     { key: 'capital', label: 'Capital' },
     { key: 'investment', label: 'Can invest $7K–$12K', wide: true }
   ];
@@ -755,7 +755,7 @@
     { label: 'Phone', html: function (l) { return l.phone ? '<a href="tel:' + esc(l.phone) + '">' + esc(l.phone) + '</a>' : ''; }, get: function (l) { return l.phone; } },
     { label: 'Booked', html: function (l) { return l.booked ? '<span class="pill pill--ok">✓ Booked</span>' : '<span class="pill">Not booked</span>'; }, get: function (l) { return l.booked ? 'Booked' : 'Not booked'; } }
   ].concat(ANSWER_COLS.map(function (c) {
-    return { label: c.label, wide: c.wide, get: function (l) { return (l.answers || {})[c.key]; } };
+    return { label: c.label, wide: c.wide, get: function (l) { var a = l.answers || {}; return a[c.key] || (c.fallback ? a[c.fallback] : ''); } };
   })).concat([
     { label: 'Source', get: function (l) { return l.source; } },
     { label: 'Campaign', get: function (l) { return l.campaign; } },

@@ -6,7 +6,8 @@ import { onDropoff, onSubmitted } from '../lib/alerts.js';
 import { sweepDropoffs } from '../lib/sweep.js';
 
 // answer key -> max length
-const ANSWERS = { situation: 300, problems: 5000, why_now: 5000, capital: 100, investment: 200 };
+const ANSWERS = { situation: 300, help_with: 1000, timing: 300, capital: 100, investment: 200,
+  problems: 5000, why_now: 5000 }; // problems/why_now: older open-ended answers
 
 export default handle(async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
