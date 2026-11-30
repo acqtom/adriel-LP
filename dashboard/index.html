@@ -24,7 +24,7 @@
   [hidden]{display:none!important}
 
   /* ---------- layout ---------- */
-  .app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+  .app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100vh}
   .side{background:var(--side);color:#f3eee2;display:flex;flex-direction:column;padding:18px 10px 14px;position:sticky;top:0;height:100vh}
   .brand{font-weight:800;font-size:18px;letter-spacing:-0.01em;padding:0 8px 18px}
   .brand b{color:var(--gold2)}
@@ -126,10 +126,92 @@
   .ans td.wide{min-width:240px}
   .count{font-size:11.5px;color:var(--muted);margin:10px 2px}
 
+  /* ---------- sales team ---------- */
+  .st-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .daynav{display:flex;align-items:center;gap:4px}
+  .daynav .btn{padding:7px 10px}
+  .savestate{font-size:11.5px;color:var(--soft);min-width:56px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:14px;overflow:hidden}
+  .box__head{padding:15px 18px 13px;border-bottom:1px solid var(--line)}
+  .box__head h3{font-size:15px;font-weight:800;margin:0;letter-spacing:-0.01em}
+  .box__head p{font-size:11.5px;color:var(--muted);margin:2px 0 0}
+  .box__body{padding:16px 18px 18px}
+  .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 9px}
+  .lbl small{font-size:11px;letter-spacing:0;text-transform:none;font-weight:500}
+  .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,155px));gap:10px;margin-bottom:18px}
+  .mini:last-child{margin-bottom:0}
+  .mini--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mini__c{background:var(--goldbg);border:1px solid var(--goldline);border-radius:10px;padding:10px 12px;min-height:80px}
+  .mini__l{font-size:11.5px;font-weight:600;color:#3a352b}
+  .mini__v{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:2px 0 1px}
+  .mini__s{font-size:10.5px;color:var(--soft);line-height:1.3}
+  .link{background:none;border:0;padding:0;color:var(--gold);font-weight:700;font-size:11.5px;cursor:pointer;letter-spacing:0;text-transform:none}
+  .link:hover{text-decoration:underline}
+
+  .cal{min-width:1180px}
+  .cal th{background:var(--side);color:#e9e3d4;font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;text-align:center;white-space:normal;vertical-align:bottom;padding:9px 5px;line-height:1.3;border:0}
+  .cal th.l{text-align:left}
+  .cal th.hl{background:#e9ddb6;color:#6f5818}
+  .cal td{padding:5px;border-bottom:1px solid var(--line2);vertical-align:middle;text-align:center}
+  .cal td.t{font-weight:700;white-space:nowrap;text-align:left;padding-left:9px;font-size:12px}
+  .cal td.hl{background:var(--goldbg)}
+  .cal input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold);cursor:pointer;margin:0}
+  .cin{width:100%;background:#f6f3ea;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12.5px;min-height:34px;text-align:left}
+  .cin:focus,.kpi input:focus,.inp:focus,.sel:focus{outline:2px solid var(--gold2);outline-offset:-1px}
+  select.cin{cursor:pointer}
+  .cin--setter{min-width:140px}
+  .cin--prospect{min-width:150px}
+  .cin--out{min-width:120px}
+  .cin--out.close{background:var(--goodbg);border-color:#9fd3b2;color:var(--good);font-weight:700}
+  .cin--out.noclose{background:var(--badbg);border-color:#f0cfc6;color:var(--bad)}
+
+  .reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px}
+  .rep{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .rep__head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .rep__head b{font-size:15px;font-weight:800}
+  .rep__head > span{display:flex;align-items:center;gap:10px}
+  .role{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--goldbg);border:1px solid var(--goldline);color:#8a6f22}
+  .rep__body{padding:15px 18px 18px}
+  .rep .mini{margin-bottom:16px}
+  .kpi{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line2)}
+  .kpi--head{font-size:10.5px;color:var(--soft);border-top:0;padding:0 0 4px}
+  .kpi--head span:not(:first-child){text-align:right}
+  .kpi__name{font-weight:700;font-size:12.5px}
+  .kpi__name.ok{color:var(--good)}
+  .kpi input{width:100%;text-align:right;border:1px solid var(--line);border-radius:7px;padding:7px 10px;height:34px;font-size:13px;background:#fff;font-variant-numeric:tabular-nums}
+  .kpi input.kpi__ex{background:#f6f3ea}
+  .kpis{margin-bottom:18px}
+  .bar{height:6px;background:var(--track);border-radius:99px;overflow:hidden;margin:2px 0 12px}
+  .bar span{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .2s}
+  .cl{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:13px}
+  .cl input{width:17px;height:17px;accent-color:var(--gold);margin:1px 0 0;flex:none;cursor:pointer}
+  .cl.done span{text-decoration:line-through;color:var(--soft)}
+  .reps .empty{background:var(--card);border:1px dashed var(--goldline);border-radius:14px}
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(20,18,12,.45);display:flex;align-items:center;justify-content:center;z-index:70;padding:16px}
+  .modal__box{background:var(--card);border-radius:14px;padding:22px 22px 18px;width:100%;max-width:460px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal__box h3{font-size:17px;font-weight:800;margin:0 0 4px}
+  .modal__box > p{color:var(--muted);margin:0 0 16px;font-size:12.5px}
+  .fld{margin-bottom:12px}
+  .fld > label,.fld > span{display:block;font-size:12px;font-weight:600;margin:0 0 5px}
+  .fld .inp,.fld .sel{width:100%;font-size:13px}
+  .fld textarea.inp{min-height:120px;resize:vertical;line-height:1.45}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg label{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;font-weight:600;background:#fff}
+  .seg input{accent-color:var(--gold);margin:0}
+  .seg label:has(input:checked){border-color:var(--gold);background:var(--goldbg)}
+  .from-app{background:var(--goldbg);border:1px solid var(--goldline);border-radius:9px;padding:9px 11px;font-size:12px;margin-bottom:12px}
+  .from-app b{font-weight:700}
+  .modal__btns{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+  .modal__btns div{display:flex;gap:8px;margin-left:auto}
+  .modal__err{color:var(--bad);font-size:12px;min-height:0;margin-top:8px}
+
   @media (max-width:1300px){ .grid--5{grid-template-columns:repeat(3,minmax(0,1fr))} }
   @media (max-width:1100px){ .grid,.grid--5{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:760px){
-    .app{grid-template-columns:1fr}
+    .app{grid-template-columns:minmax(0,1fr)}
     .side{position:static;height:auto;padding:12px 16px}
     .brand{padding:0 0 10px}
     .nav{display:flex;gap:6px} .nav a{margin:0}
@@ -142,6 +224,19 @@
     .drop__bar{grid-column:1/-1;grid-row:2}
     .ans-tools .inp{width:100%}
     .filters{width:100%}
+    .nav{flex-wrap:wrap}
+    .reps{grid-template-columns:1fr}
+    .box__head,.box__body,.rep__head,.rep__body{padding-left:14px;padding-right:14px}
+    .mini{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .mini--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .mini__c{padding:9px 10px}
+    .mini__v{font-size:20px}
+    .kpi{grid-template-columns:1fr 70px 70px}
+    .st-actions{width:100%}
+    .st-actions > .btn{flex:1}
+    .daynav{width:100%}
+    .daynav .inp{flex:1}
+    .row2{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -164,6 +259,7 @@
       <a href="#dashboard" data-view="dash">Dashboard</a>
       <a href="#answers" data-view="answers">Form answers</a>
       <a href="#precall" data-view="precall">Pre-call engagement</a>
+      <a href="#sales" data-view="sales">Sales team</a>
     </nav>
     <div class="side__foot">
       <label class="side__check"><input type="checkbox" id="noTrack"> Don't count my visits on this browser</label>
@@ -295,6 +391,41 @@
       </div>
     </section>
 
+    <!-- ================= SALES TEAM ================= -->
+    <section id="view-sales" hidden>
+      <div class="top">
+        <h1>Sales team</h1>
+        <div class="st-actions">
+          <span class="savestate" id="saveState"></span>
+          <div class="daynav">
+            <button class="btn" id="dPrev" aria-label="Previous day">‹</button>
+            <input class="inp" type="date" id="dDay" aria-label="Day">
+            <button class="btn" id="dNext" aria-label="Next day">›</button>
+            <button class="btn" id="dToday">Today</button>
+          </div>
+          <button class="btn" id="addRep">+ Add sales rep</button>
+          <button class="btn btn--gold" id="writeHandoff">Write handoff</button>
+        </div>
+      </div>
+      <div id="salesBody">
+        <div class="box">
+          <div class="box__head"><h3>Team metrics</h3><p id="tmSub">Everyone combined</p></div>
+          <div class="box__body" id="teamMetrics"></div>
+        </div>
+
+        <div class="box">
+          <div class="box__head"><h3>Daily calendar</h3><p id="calSub">Eastern Time</p></div>
+          <div class="tbl-wrap"><table class="cal" id="cal"></table></div>
+        </div>
+
+        <h2>Setters</h2>
+        <div class="reps" id="setters"></div>
+        <h2>Closers</h2>
+        <div class="reps" id="closers"></div>
+        <p class="foot">Everything saves automatically. Goals and checklist items stay the same each day; executed numbers, ticks and the calendar are saved per day (New York time).</p>
+      </div>
+    </section>
+
     <!-- ================= FORM ANSWERS ================= -->
     <section id="view-answers" hidden>
       <div class="top">
@@ -325,6 +456,7 @@
 
 <div class="tip" id="tip" hidden></div>
 <div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden></div>
 
 <script>
 (function () {
@@ -447,12 +579,14 @@
 
   /* ================= routing ================= */
   function route() {
-    var view = location.hash === '#answers' ? 'answers' : location.hash === '#precall' ? 'precall' : 'dash';
+    var h = location.hash.slice(1);
+    var view = h === 'answers' || h === 'precall' || h === 'sales' ? h : 'dash';
     document.querySelectorAll('.nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.view === view); });
     $('#view-dash').hidden = view !== 'dash';
     $('#view-answers').hidden = view !== 'answers';
     $('#view-precall').hidden = view !== 'precall';
-    if (view === 'dash') loadDash(); else if (view === 'precall') loadPrecall(); else loadAnswers();
+    $('#view-sales').hidden = view !== 'sales';
+    if (view === 'dash') loadDash(); else if (view === 'precall') loadPrecall(); else if (view === 'sales') loadSales(); else loadAnswers();
   }
   addEventListener('hashchange', route);
 
@@ -744,6 +878,367 @@
     videos.forEach(function (v) { if (v.engagement != null) { w += v.plays; t += v.engagement * v.plays; } });
     return w ? t / w : null;
   }
+
+  /* ================= sales team ================= */
+  var SETTER_KPIS = [
+    { k: 'dials', l: 'Dials' },
+    { k: 'connections', l: 'Connections (calls answered)' },
+    { k: 'bookings', l: 'Bookings & triages' },
+    { k: 'commission', l: 'Commission', money: true }
+  ];
+  var CLOSER_KPIS = [
+    { k: 'booked', l: 'Calls booked today' },
+    { k: 'shown', l: 'Calls shown' },
+    { k: 'closed', l: 'Calls closed' },
+    { k: 'cc_booked', l: 'CC calls booked' },
+    { k: 'followups', l: 'Follow-up calls booked' },
+    { k: 'cash', l: 'Cash collected today', money: true },
+    { k: 'commission', l: 'Commission', money: true }
+  ];
+  var DEFAULT_CHECKLIST = {
+    setter: ['Check current calendar for the day', 'Confirm calls and update status above', 'Send last pre-call material to those leads (update above)',
+      'If any spots are on the calendar, fill them', 'Make sure tomorrow’s calendar is filled and updated', 'All KPIs tracked for today ↑'],
+    closer: ['Check calendar for today', 'Check call status above', 'Call and confirm calls if necessary', 'Collect old CC due',
+      'Book follow-ups for no closes / second calls', 'Review calls / identify bottlenecks / do training']
+  };
+  var SLOT_COLS = [
+    ['assets', 'Assets sent on call'], ['groupchat', 'Group chat made'], ['intro', 'Introduced to closer'], ['handoff', 'Handoff completed'],
+    ['closer_resp', 'Closer responded'], ['v1', 'Value 1'], ['v2', 'Value 2'], ['v3', 'Value 3'],
+    ['closer_confirm', 'Closer last confirmation'], ['confirmed', 'Prospect confirmed appointment', true]
+  ];
+  var OUTCOMES = ['Close', 'No close', 'Follow up', 'Rescheduled', 'No show', 'Cancelled'];
+  var HOURS = []; for (var hh = 6; hh <= 22; hh++) HOURS.push(hh);
+
+  var S = null, salesSeq = 0;
+  function todayNY() { return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  function dayDate(d) { var p = d.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12)); }
+  function shiftDay(d, n) { var x = dayDate(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function dayLong(d) { return dayDate(d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+  function dayShort(d) { return dayDate(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).toUpperCase(); }
+  function hourText(h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
+  function n0(v) { return Number(v) || 0; }
+  var SALES_DAY = ls('ph_sales_day_set') === todayNY() && ls('ph_sales_day') ? ls('ph_sales_day') : todayNY();
+
+  function setDay(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return;
+    flushSales(); SALES_DAY = d; ls('ph_sales_day', d); ls('ph_sales_day_set', todayNY()); loadSales();
+  }
+  $('#dDay').addEventListener('change', function () { setDay(this.value); });
+  $('#dPrev').addEventListener('click', function () { setDay(shiftDay(SALES_DAY, -1)); });
+  $('#dNext').addEventListener('click', function () { setDay(shiftDay(SALES_DAY, 1)); });
+  $('#dToday').addEventListener('click', function () { setDay(todayNY()); });
+
+  function loadSales() {
+    var seq = ++salesSeq;
+    $('#dDay').value = SALES_DAY;
+    $('#salesBody').classList.add('loading');
+    api('/api/sales?day=' + SALES_DAY).then(function (d) {
+      if (seq !== salesSeq) return;
+      S = d; renderSales();
+    }).catch(function (e) { if (seq === salesSeq) toast(e.message, true); })
+      .then(function () { if (seq === salesSeq) $('#salesBody').classList.remove('loading'); });
+  }
+
+  /* autosave: changes are batched per row and sent after a short pause */
+  var Q = {}, qT;
+  function queue(key, base, part, patch) {
+    var q = Q[key] || (Q[key] = Object.assign({}, base));
+    q[part] = Object.assign(q[part] || {}, patch);
+    $('#saveState').textContent = 'Saving…';
+    clearTimeout(qT); qT = setTimeout(flushSales, 600);
+  }
+  function flushSales() {
+    clearTimeout(qT);
+    var items = Q; Q = {};
+    var keys = Object.keys(items); if (!keys.length) return;
+    Promise.all(keys.map(function (k) {
+      return api('/api/sales', { method: 'POST', body: items[k], keepalive: true });
+    })).then(function () { $('#saveState').textContent = 'Saved'; })
+      .catch(function (e) { $('#saveState').textContent = 'Not saved'; toast('Not saved: ' + e.message, true); });
+  }
+  addEventListener('pagehide', flushSales);
+
+  function repDay(rep) { return S.days[rep.id] || (S.days[rep.id] = { executed: {}, checked: {} }); }
+  function repList(rep) { return rep.checklist || DEFAULT_CHECKLIST[rep.role]; }
+  function repById(id) { return S.reps.find(function (r) { return String(r.id) === String(id); }); }
+  function reps(role) { return S.reps.filter(function (r) { return r.role === role; }); }
+  function mini(label, value, sub) {
+    return '<div class="mini__c"><div class="mini__l">' + label + '</div><div class="mini__v">' + value + '</div>' + (sub ? '<div class="mini__s">' + sub + '</div>' : '') + '</div>';
+  }
+  function moneyInt(v) { return '$' + Math.round(n0(v)).toLocaleString('en-US'); }
+  function pct0(x) { return x == null || !isFinite(x) ? '—' : Math.round(x * 100) + '%'; }
+
+  function setterTotals(list) {
+    var t = { dials: 0, connections: 0, bookings: 0 };
+    list.forEach(function (r) { var e = repDay(r).executed; t.dials += n0(e.dials); t.connections += n0(e.connections); t.bookings += n0(e.bookings); });
+    return t;
+  }
+  function closerTotals(list) {
+    var t = { booked: 0, shown: 0, closed: 0, cc_booked: 0, followups: 0, cash: 0 };
+    list.forEach(function (r) { var e = repDay(r).executed; Object.keys(t).forEach(function (k) { t[k] += n0(e[k]); }); });
+    return t;
+  }
+  function setterCards(t) {
+    return mini('Dials', int(t.dials)) +
+      mini('Pickup rate', pct0(ratio(t.connections, t.dials)), int(t.connections) + ' pickup' + (t.connections === 1 ? '' : 's')) +
+      mini('Booking rate', pct0(ratio(t.bookings, t.connections)), int(t.bookings) + ' bookings & triages, of pickups');
+  }
+  function closerCards(t, all) {
+    var out = mini('Calls booked', int(t.booked)) +
+      mini('Calls shown', int(t.shown), pct0(ratio(t.shown, t.booked)) + ' show rate') +
+      mini('Calls closed', int(t.closed), pct0(ratio(t.closed, t.shown)) + ' close rate (of shown)');
+    if (all) out += mini('CC calls booked', int(t.cc_booked)) + mini('Follow-ups booked', int(t.followups));
+    return out + mini('Cash collected', moneyInt(t.cash));
+  }
+  function renderTeam() {
+    $('#tmSub').textContent = 'Everyone combined · ' + dayLong(S.day);
+    $('#teamMetrics').innerHTML =
+      '<div class="lbl"><span>Setters</span><small>From the setter cards below</small></div><div class="mini">' + setterCards(setterTotals(reps('setter'))) + '</div>' +
+      '<div class="lbl"><span>Closers</span><small>From the closer cards below</small></div><div class="mini">' + closerCards(closerTotals(reps('closer'))) + '</div>';
+  }
+
+  function setterOptions(cur) {
+    var names = reps('setter').map(function (r) { return r.name; }).concat(reps('closer').map(function (r) { return r.name; }));
+    if (cur && names.indexOf(cur) === -1) names.unshift(cur);
+    return '<option value="">Select setter</option>' + names.map(function (n) { return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  }
+  function outClass(v) { return v === 'Close' ? ' close' : v === 'No close' ? ' noclose' : ''; }
+  function renderCal() {
+    $('#calSub').textContent = dayLong(S.day) + ' · Eastern Time';
+    var head = '<thead><tr><th class="l">Time (ET)</th><th class="l">Booked by</th><th class="l">Prospect name</th>' +
+      SLOT_COLS.map(function (c) { return '<th' + (c[2] ? ' class="hl"' : '') + '>' + esc(c[1]) + '</th>'; }).join('') + '<th class="l">Outcome</th></tr></thead>';
+    var body = HOURS.map(function (h) {
+      var s = S.slots[h] || {};
+      return '<tr data-hour="' + h + '"><td class="t">' + hourText(h) + '</td>' +
+        '<td><select class="cin cin--setter" data-f="setter" aria-label="Booked by">' + setterOptions(s.setter || '') + '</select></td>' +
+        '<td><input class="cin cin--prospect" data-f="prospect" placeholder="Prospect name" value="' + esc(s.prospect || '') + '" aria-label="Prospect name"></td>' +
+        SLOT_COLS.map(function (c) { return '<td' + (c[2] ? ' class="hl"' : '') + '><input type="checkbox" data-f="' + c[0] + '"' + (s[c[0]] ? ' checked' : '') + ' aria-label="' + esc(c[1]) + '"></td>'; }).join('') +
+        '<td><select class="cin cin--out' + outClass(s.outcome) + '" data-f="outcome" aria-label="Outcome"><option value="">–</option>' +
+        OUTCOMES.map(function (o) { return '<option' + (o === s.outcome ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></td></tr>';
+    }).join('');
+    $('#cal').innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+  function slotChange(e) {
+    var el = e.target, f = el.dataset.f, tr = el.closest('tr[data-hour]'); if (!f || !tr) return;
+    var h = +tr.dataset.hour, v = el.type === 'checkbox' ? el.checked : el.value;
+    (S.slots[h] || (S.slots[h] = {}))[f] = v;
+    if (f === 'outcome') el.className = 'cin cin--out' + outClass(v);
+    var p = {}; p[f] = v;
+    queue('slot:' + S.day + ':' + h, { action: 'saveSlot', day: S.day, hour: h }, 'patch', p);
+  }
+  $('#cal').addEventListener('change', slotChange);
+  $('#cal').addEventListener('input', function (e) { if (e.target.dataset.f === 'prospect') slotChange(e); });
+
+  function renderRep(rep) {
+    var kpis = rep.role === 'closer' ? CLOSER_KPIS : SETTER_KPIS, dd = repDay(rep), goals = rep.goals || {};
+    var val = function (v) { return v == null ? '' : esc(v); };
+    return '<div class="rep" data-rep="' + rep.id + '">' +
+      '<div class="rep__head"><b>' + esc(rep.name) + '</b><span><span class="role">' + (rep.role === 'closer' ? 'Closer' : 'Setter') + '</span><button class="link" data-edit-rep>Edit</button></span></div>' +
+      '<div class="rep__body">' +
+        '<div class="lbl"><span>Metrics</span><small>' + dayLong(S.day) + '</small></div><div class="mini mini--3" data-metrics></div>' +
+        '<div class="lbl"><span>KPIs · ' + dayShort(S.day) + '</span></div>' +
+        '<div class="kpis"><div class="kpi kpi--head"><span>KPI</span><span>Executed</span><span>Goal</span></div>' +
+        kpis.map(function (k) {
+          var ph = k.money ? ' placeholder="$"' : '';
+          return '<div class="kpi"><span class="kpi__name" data-kname="' + k.k + '">' + esc(k.l) + '</span>' +
+            '<input class="kpi__ex" inputmode="decimal" data-ex="' + k.k + '" value="' + val(dd.executed[k.k]) + '"' + ph + ' aria-label="' + esc(k.l) + ' executed">' +
+            '<input inputmode="decimal" data-goal="' + k.k + '" value="' + val(goals[k.k]) + '"' + ph + ' aria-label="' + esc(k.l) + ' goal"></div>';
+        }).join('') + '</div>' +
+        '<div class="lbl"><span>Checklist</span><small><span data-cl-count></span> <button class="link" data-edit-cl>Edit</button></small></div>' +
+        '<div class="bar"><span data-cl-bar></span></div>' +
+        repList(rep).map(function (item) {
+          var on = !!dd.checked[item];
+          return '<label class="cl' + (on ? ' done' : '') + '"><input type="checkbox" data-cl="' + esc(item) + '"' + (on ? ' checked' : '') + '><span>' + esc(item) + '</span></label>';
+        }).join('') +
+      '</div></div>';
+  }
+  function updateRep(rep) {
+    var el = document.querySelector('.rep[data-rep="' + rep.id + '"]'); if (!el) return;
+    var e = repDay(rep).executed, goals = rep.goals || {};
+    el.querySelector('[data-metrics]').innerHTML = rep.role === 'closer' ? closerCards(closerTotals([rep]), true) : setterCards(setterTotals([rep]));
+    el.querySelectorAll('[data-kname]').forEach(function (n) {
+      var k = n.dataset.kname, g = goals[k];
+      n.classList.toggle('ok', g != null && g !== '' && e[k] != null && e[k] !== '' && Number(e[k]) >= Number(g));
+    });
+    var list = repList(rep), done = list.filter(function (i) { return repDay(rep).checked[i]; }).length;
+    el.querySelector('[data-cl-count]').textContent = done + '/' + list.length + ' · ' + (list.length ? Math.round(done / list.length * 100) : 0) + '%';
+    el.querySelector('[data-cl-bar]').style.width = (list.length ? done / list.length * 100 : 0) + '%';
+  }
+  function renderReps() {
+    ['setter', 'closer'].forEach(function (role) {
+      var list = reps(role);
+      $(role === 'setter' ? '#setters' : '#closers').innerHTML = list.length ? list.map(renderRep).join('') :
+        '<div class="empty">No ' + role + 's yet. Click “+ Add sales rep” at the top.</div>';
+      list.forEach(updateRep);
+    });
+  }
+  function renderSales() { renderTeam(); renderCal(); renderReps(); }
+
+  function numVal(v) { v = String(v).replace(/[$,\s]/g, ''); return v === '' || isNaN(+v) ? null : +v; }
+  function repInput(e) {
+    var el = e.target, card = el.closest('.rep[data-rep]'); if (!card) return;
+    var rep = repById(card.dataset.rep); if (!rep) return;
+    var p = {};
+    if (el.dataset.ex) {
+      p[el.dataset.ex] = repDay(rep).executed[el.dataset.ex] = numVal(el.value);
+      queue('day:' + rep.id + ':' + S.day, { action: 'saveDay', repId: rep.id, day: S.day }, 'executed', p);
+      renderTeam();
+    } else if (el.dataset.goal) {
+      rep.goals = rep.goals || {};
+      p[el.dataset.goal] = rep.goals[el.dataset.goal] = numVal(el.value);
+      queue('rep:' + rep.id, { action: 'updateRep', id: rep.id }, 'goals', p);
+    } else if (el.dataset.cl != null && e.type === 'change') {
+      p[el.dataset.cl] = repDay(rep).checked[el.dataset.cl] = el.checked;
+      el.closest('.cl').classList.toggle('done', el.checked);
+      queue('day:' + rep.id + ':' + S.day, { action: 'saveDay', repId: rep.id, day: S.day }, 'checked', p);
+    } else return;
+    updateRep(rep);
+  }
+  ['#setters', '#closers'].forEach(function (sel) {
+    $(sel).addEventListener('input', repInput);
+    $(sel).addEventListener('change', repInput);
+    $(sel).addEventListener('click', function (e) {
+      var card = e.target.closest('.rep[data-rep]'); if (!card) return;
+      var rep = repById(card.dataset.rep);
+      if (e.target.closest('[data-edit-rep]')) editRepModal(rep);
+      if (e.target.closest('[data-edit-cl]')) checklistModal(rep);
+    });
+  });
+
+  /* ---------- modals ---------- */
+  var modal = $('#modal');
+  function closeModal() { modal.hidden = true; modal.innerHTML = ''; }
+  function openModal(html, onSubmit, after) {
+    modal.innerHTML = '<form class="modal__box" novalidate>' + html + '<div class="modal__err" data-err></div></form>';
+    modal.hidden = false;
+    var form = modal.querySelector('form');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type=submit]'), err = form.querySelector('[data-err]');
+      btn.disabled = true; err.textContent = '';
+      Promise.resolve().then(function () { return onSubmit(form); })
+        .then(function () { closeModal(); })
+        .catch(function (x) { err.textContent = x.message; btn.disabled = false; });
+    });
+    form.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
+    if (after) after(form);
+    var first = form.querySelector('input:not([type=radio]),select,textarea'); if (first) first.focus();
+  }
+  modal.addEventListener('mousedown', function (e) { if (e.target === modal) closeModal(); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  function roleSeg(cur) {
+    return '<div class="fld"><span>Role</span><div class="seg">' + ['setter', 'closer'].map(function (r) {
+      return '<label><input type="radio" name="role" value="' + r + '"' + (cur === r ? ' checked' : '') + '> ' + (r === 'setter' ? 'Setter' : 'Closer') + '</label>';
+    }).join('') + '</div></div>';
+  }
+  function btns(label, extra) {
+    return '<div class="modal__btns">' + (extra || '') + '<div><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn--gold">' + label + '</button></div></div>';
+  }
+  function roleOf(form) { var r = form.querySelector('input[name=role]:checked'); if (!r) throw new Error('Pick setter or closer'); return r.value; }
+
+  $('#addRep').addEventListener('click', function () {
+    if (!S) return;
+    openModal('<h3>Add a sales rep</h3><p>They’ll get their own card with KPIs and a checklist.</p>' +
+      '<div class="fld"><label for="mName">Name</label><input class="inp" id="mName" maxlength="60" autocomplete="off"></div>' + roleSeg('') + btns('Add rep'),
+      function (form) {
+        var name = form.querySelector('#mName').value.trim();
+        if (!name) throw new Error('Add a name');
+        return api('/api/sales', { method: 'POST', body: { action: 'addRep', name: name, role: roleOf(form) } }).then(function (r) {
+          S.reps.push(r.rep); renderSales(); toast(name + ' added as a ' + r.rep.role);
+        });
+      });
+  });
+
+  function editRepModal(rep) {
+    openModal('<h3>Edit ' + esc(rep.name) + '</h3><p>Their numbers stay saved if you change the name or role.</p>' +
+      '<div class="fld"><label for="mName">Name</label><input class="inp" id="mName" maxlength="60" value="' + esc(rep.name) + '"></div>' + roleSeg(rep.role) +
+      btns('Save', '<button type="button" class="btn btn--danger" data-remove>Remove</button>'),
+      function (form) {
+        var name = form.querySelector('#mName').value.trim();
+        if (!name) throw new Error('Add a name');
+        return api('/api/sales', { method: 'POST', body: { action: 'updateRep', id: rep.id, name: name, role: roleOf(form) } }).then(function (r) {
+          Object.assign(rep, r.rep); renderSales();
+        });
+      },
+      function (form) {
+        form.querySelector('[data-remove]').addEventListener('click', function () {
+          if (!confirm('Remove ' + rep.name + ' from the sales team? Their past numbers are kept but hidden.')) return;
+          api('/api/sales', { method: 'POST', body: { action: 'removeRep', id: rep.id } }).then(function () {
+            S.reps = S.reps.filter(function (r) { return r !== rep; }); closeModal(); renderSales(); toast(rep.name + ' removed');
+          }).catch(function (e) { toast(e.message, true); });
+        });
+      });
+  }
+
+  function checklistModal(rep) {
+    openModal('<h3>' + esc(rep.name) + '’s checklist</h3><p>One item per line. The same list shows every day.</p>' +
+      '<div class="fld"><textarea class="inp" id="mList" rows="8">' + esc(repList(rep).join('\n')) + '</textarea></div>' +
+      btns('Save', '<button type="button" class="btn" data-default>Use default</button>'),
+      function (form) {
+        var items = form.querySelector('#mList').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        return api('/api/sales', { method: 'POST', body: { action: 'updateRep', id: rep.id, checklist: items } }).then(function (r) {
+          rep.checklist = r.rep.checklist; renderReps();
+        });
+      },
+      function (form) {
+        form.querySelector('[data-default]').addEventListener('click', function () { form.querySelector('#mList').value = DEFAULT_CHECKLIST[rep.role].join('\n'); });
+      });
+  }
+
+  /* ---------- handoff (posts to the Slack handoffs channel) ---------- */
+  function ynSeg(name, label) {
+    return '<div class="fld"><span>' + label + '</span><div class="seg">' +
+      '<label><input type="radio" name="' + name + '" value="yes"> Yes</label><label><input type="radio" name="' + name + '" value="no"> No</label></div></div>';
+  }
+  function area(id, label, ph) {
+    return '<div class="fld"><label for="' + id + '">' + label + '</label><textarea class="inp" id="' + id + '" rows="2" style="min-height:62px" placeholder="' + esc(ph || '') + '"></textarea></div>';
+  }
+  $('#writeHandoff').addEventListener('click', function () {
+    if (!S) return;
+    var setters = reps('setter').concat(reps('closer'));
+    var leadNames = {}; S.leads.forEach(function (l) { if (l.name && !leadNames[l.name.toLowerCase()]) leadNames[l.name.toLowerCase()] = l; });
+    openModal('<h3>Write a handoff</h3><p>Sends to the Handoffs channel in Slack and fills in the call on the calendar.</p>' +
+      (S.handoffConnected ? '' : '<p class="note--warn" style="margin:-8px 0 14px">Slack handoffs aren’t connected yet: add SLACK_WEBHOOK_HANDOFF in Vercel, then redeploy.</p>') +
+      '<div class="fld"><label for="hSetter">Setter name</label><select class="sel" id="hSetter"><option value="">Select setter</option>' +
+        setters.map(function (r) { return '<option>' + esc(r.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="row2"><div class="fld"><label for="hName">Name</label><input class="inp" id="hName" list="hLeads" autocomplete="off" placeholder="Prospect’s name">' +
+        '<datalist id="hLeads">' + Object.keys(leadNames).map(function (k) { return '<option value="' + esc(leadNames[k].name) + '">'; }).join('') + '</datalist></div>' +
+      '<div class="fld"><label for="hTime">Call date / time (Central)</label><input class="inp" type="datetime-local" id="hTime" step="900"></div></div>' +
+      '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden>Filled in from their application. Edit anything you need.</p>' +
+      area('hStruggle', 'Main struggle') + area('hExp', 'Experience') + area('hWhy', 'Why now?') +
+      area('hQual', 'Qualification', 'Capital, can they invest $7K–$12K, decision maker…') + area('hRed', 'Red flags', 'None') +
+      ynSeg('eventAdded', 'Event added to calendar?') + ynSeg('groupchat', 'Groupchat made?') + ynSeg('precallSent', 'Pre-call page sent?') +
+      btns('Send to Slack'),
+      function (form) {
+        var v = function (id) { return form.querySelector('#' + id).value.trim(); };
+        var r = function (n) { var x = form.querySelector('input[name=' + n + ']:checked'); return x ? x.value : null; };
+        if (!v('hSetter')) throw new Error('Pick the setter');
+        if (!v('hName')) throw new Error('Add the prospect’s name');
+        if (!v('hTime')) throw new Error('Add the call date and time');
+        if (!r('eventAdded') || !r('groupchat') || !r('precallSent')) throw new Error('Answer the 3 yes/no questions');
+        flushSales();
+        return api('/api/sales', { method: 'POST', body: {
+          action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'),
+          struggle: v('hStruggle'), experience: v('hExp'), whyNow: v('hWhy'), qualification: v('hQual'), redFlags: v('hRed'),
+          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent')
+        } }).then(function (res) {
+          toast('Handoff sent to Slack');
+          if (res.slot && res.slot.day === S.day) setTimeout(loadSales, 700);
+        });
+      },
+      function (form) {
+        form.querySelector('#hName').addEventListener('change', function () {
+          var l = leadNames[this.value.trim().toLowerCase()]; if (!l) return;
+          var a = l.answers || {};
+          var fill = function (id, text) { var el = form.querySelector('#' + id); if (!el.value.trim() && text) el.value = text; };
+          fill('hStruggle', a.help_with || a.problems);
+          fill('hExp', a.situation);
+          fill('hWhy', a.timing || a.why_now);
+          fill('hQual', [a.capital && 'Capital: ' + a.capital, a.investment && 'Investment: ' + a.investment].filter(Boolean).join('\n'));
+          form.querySelector('#hFilled').hidden = false;
+        });
+      });
+  });
 
   /* ================= form answers ================= */
   var LEADS = [];
