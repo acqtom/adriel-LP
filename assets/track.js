@@ -69,11 +69,23 @@
   /* VSL watch time */
   var VSL_ID = 'vid-6ad99fcc1eb03a0a760dc9a8';
   var max = 0, dur = 0, sent = -1;
+  /* every <video> inside the player, including ones nested in shadow roots */
+  function videosIn(root, out, depth) {
+    if (!root || depth > 5) return out;
+    var vids = root.querySelectorAll ? root.querySelectorAll('video') : [];
+    for (var i = 0; i < vids.length; i++) out.push(vids[i]);
+    var all = root.querySelectorAll ? root.querySelectorAll('*') : [];
+    for (var j = 0; j < all.length; j++) if (all[j].shadowRoot) videosIn(all[j].shadowRoot, out, depth + 1);
+    return out;
+  }
   function findVideo() {
     var el = document.getElementById(VSL_ID);
     if (el) {
-      var vd = el.querySelector('video') || (el.shadowRoot && el.shadowRoot.querySelector('video'));
-      if (vd) return vd;
+      var list = videosIn(el, [], 0);
+      if (el.shadowRoot) videosIn(el.shadowRoot, list, 1);
+      /* prefer the one actually playing with sound (vturb can have a muted preview alongside) */
+      for (var k = 0; k < list.length; k++) if (!list[k].paused && !list[k].muted) return list[k];
+      if (list.length) return list[0];
     }
     var inst = window.smartplayer && window.smartplayer.instances;
     if (inst) for (var i = 0; i < inst.length; i++) {
