@@ -152,6 +152,11 @@
   .cal th{background:var(--side);color:#e9e3d4;font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;text-align:center;white-space:normal;vertical-align:bottom;padding:9px 5px;line-height:1.3;border:0}
   .cal th.l{text-align:left}
   .cal th.hl{background:#e9ddb6;color:#6f5818}
+  .cal__roles th{padding:7px 5px 5px;vertical-align:middle}
+  .cal__roles th.role-setter,.cal__roles th.role-closer{font-size:10.5px;font-weight:800;letter-spacing:.12em;border-bottom:2px solid}
+  .cal__roles th.role-setter{color:#c6a952;border-color:#c6a952}
+  .cal__roles th.role-closer{color:#8fc4a5;border-color:#8fc4a5}
+  .cal__roles th + th.role-setter,.cal__roles th + th.role-closer{box-shadow:inset 1px 0 0 #3a352b}
   .cal td{padding:5px;border-bottom:1px solid var(--line2);vertical-align:middle;text-align:center}
   .cal td.t{font-weight:700;white-space:nowrap;text-align:left;padding-left:9px;font-size:12px}
   .cal td.hl{background:var(--goldbg)}
@@ -902,9 +907,12 @@
       'Book follow-ups for no closes / second calls', 'Review calls / identify bottlenecks / do training']
   };
   var SLOT_COLS = [
-    ['assets', 'Assets sent on call'], ['groupchat', 'Group chat made'], ['intro', 'Introduced to closer'], ['handoff', 'Handoff completed'],
-    ['closer_resp', 'Closer responded'], ['v1', 'Value 1'], ['v2', 'Value 2'], ['v3', 'Value 3'],
-    ['closer_confirm', 'Closer last confirmation'], ['confirmed', 'Prospect confirmed appointment', true]
+    /* [key, label, highlighted, who does it] */
+    ['groupchat', 'Groupchat made', false, 'Setter'], ['assets', 'Assets sent', false, 'Setter'], ['handoff', 'Handoff created', false, 'Setter'],
+    ['closer_video', 'Closer sends video', false, 'Closer'],
+    ['post_value_3h', '3hr post value', false, 'Setter'], ['voice_asset', 'Voice note + asset', false, 'Setter'],
+    ['morning_asset', 'Morning of asset', false, 'Closer'], ['prep_2h', '2hr before prep text', false, 'Closer'], ['prep_15m', '15 min prep text', false, 'Closer'],
+    ['confirmed', 'Call confirmed', true, '']
   ];
   var OUTCOMES = ['Close', 'No close', 'Follow up', 'Rescheduled', 'No show', 'Cancelled'];
   var HOURS = []; for (var hh = 6; hh <= 22; hh++) HOURS.push(hh);
@@ -1005,8 +1013,17 @@
   function outClass(v) { return v === 'Close' ? ' close' : v === 'No close' ? ' noclose' : ''; }
   function renderCal() {
     $('#calSub').textContent = dayLong(S.day) + ' · Eastern Time';
-    var head = '<thead><tr><th class="l">Time (ET)</th><th class="l">Booked by</th><th class="l">Prospect name</th>' +
-      SLOT_COLS.map(function (c) { return '<th' + (c[2] ? ' class="hl"' : '') + '>' + esc(c[1]) + '</th>'; }).join('') + '<th class="l">Outcome</th></tr></thead>';
+    /* top row: who does each step (neighbours with the same role share one label) */
+    var groups = [];
+    SLOT_COLS.forEach(function (c) {
+      var g = groups[groups.length - 1];
+      if (g && g.who === c[3] && !c[2]) g.n++; else groups.push({ who: c[3], n: 1, hl: c[2] });
+    });
+    var head = '<thead><tr class="cal__roles"><th class="l" rowspan="2">Time (ET)</th><th class="l" rowspan="2">Booked by</th><th class="l" rowspan="2">Prospect name</th>' +
+      groups.map(function (g) {
+        return '<th colspan="' + g.n + '" class="' + (g.hl ? 'hl' : 'role-' + g.who.toLowerCase()) + '">' + esc(g.who) + '</th>';
+      }).join('') + '<th class="l" rowspan="2">Outcome</th></tr><tr>' +
+      SLOT_COLS.map(function (c) { return '<th' + (c[2] ? ' class="hl"' : '') + '>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead>';
     var body = HOURS.map(function (h) {
       var s = S.slots[h] || {};
       return '<tr data-hour="' + h + '"><td class="t">' + hourText(h) + '</td>' +

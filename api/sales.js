@@ -13,7 +13,8 @@ function centralToEastern(v) {
 
 const ROLES = ['setter', 'closer'];
 const SLOT_TEXT = ['setter', 'prospect', 'outcome'];
-const SLOT_CHECKS = ['assets', 'groupchat', 'intro', 'handoff', 'closer_resp', 'v1', 'v2', 'v3', 'closer_confirm', 'confirmed'];
+const SLOT_CHECKS = ['groupchat', 'assets', 'handoff', 'closer_video', 'post_value_3h', 'voice_asset',
+  'morning_asset', 'prep_2h', 'prep_15m', 'confirmed'];
 
 const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
 function day(v) { if (!isDay(v)) throw new HttpError(400, 'Bad date'); return v; }
