@@ -4,12 +4,6 @@ import { db } from '../lib/db.js';
 import { handle, json, readBody, str, HttpError } from '../lib/http.js';
 import { postSlack, slackConnected, handoffMsg } from '../lib/slack.js';
 
-// Handoff call times are typed in Central time; the calendar is in Eastern (1 hour ahead).
-function centralToEastern(v) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})/.exec(v);
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + 1));
-  return { day: d.toISOString().slice(0, 10), hour: d.getUTCHours() };
-}
 
 const ROLES = ['setter', 'closer'];
 const SLOT_TEXT = ['setter', 'prospect', 'outcome'];
@@ -142,7 +136,8 @@ export default handle(async (req, res) => {
       await sql.query(`insert into sales_handoffs (data) values ($1::jsonb)`, [JSON.stringify(h)]);
       // Put it on the calendar: fill the call's hour (keeping anything already typed there) and tick what's done.
       let slot = null;
-      const { day: d, hour } = centralToEastern(h.callTime);
+      // Handoff times are Central, the same as the calendar.
+      const d = h.callTime.slice(0, 10), hour = Number(h.callTime.slice(11, 13));
       const [cur] = await sql.query(`select data from sales_slots where day = $1 and hour = $2`, [d, hour]);
       const data = cur?.data || {};
       if (!data.prospect || data.prospect.toLowerCase() === h.name.toLowerCase()) {

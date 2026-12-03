@@ -419,7 +419,7 @@
         </div>
 
         <div class="box">
-          <div class="box__head"><h3>Daily calendar</h3><p id="calSub">Eastern Time</p></div>
+          <div class="box__head"><h3>Daily calendar</h3><p id="calSub">Central Time</p></div>
           <div class="tbl-wrap"><table class="cal" id="cal"></table></div>
         </div>
 
@@ -427,7 +427,7 @@
         <div class="reps" id="setters"></div>
         <h2>Closers</h2>
         <div class="reps" id="closers"></div>
-        <p class="foot">Everything saves automatically. Goals and checklist items stay the same each day; executed numbers, ticks and the calendar are saved per day (New York time).</p>
+        <p class="foot">Everything saves automatically. Goals and checklist items stay the same each day; executed numbers, ticks and the calendar are saved per day (Central time).</p>
       </div>
     </section>
 
@@ -915,26 +915,27 @@
     ['confirmed', 'Call confirmed', true, '']
   ];
   var OUTCOMES = ['Close', 'No close', 'Follow up', 'Rescheduled', 'No show', 'Cancelled'];
-  var HOURS = []; for (var hh = 6; hh <= 22; hh++) HOURS.push(hh);
+  var HOURS = []; for (var hh = 5; hh <= 21; hh++) HOURS.push(hh);
 
   var S = null, salesSeq = 0;
-  function todayNY() { return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  var SALES_TZ = 'America/Chicago';
+  function todayCT() { return new Intl.DateTimeFormat('en-CA', { timeZone: SALES_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
   function dayDate(d) { var p = d.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12)); }
   function shiftDay(d, n) { var x = dayDate(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
   function dayLong(d) { return dayDate(d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
   function dayShort(d) { return dayDate(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).toUpperCase(); }
   function hourText(h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
   function n0(v) { return Number(v) || 0; }
-  var SALES_DAY = ls('ph_sales_day_set') === todayNY() && ls('ph_sales_day') ? ls('ph_sales_day') : todayNY();
+  var SALES_DAY = ls('ph_sales_day_set') === todayCT() && ls('ph_sales_day') ? ls('ph_sales_day') : todayCT();
 
   function setDay(d) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return;
-    flushSales(); SALES_DAY = d; ls('ph_sales_day', d); ls('ph_sales_day_set', todayNY()); loadSales();
+    flushSales(); SALES_DAY = d; ls('ph_sales_day', d); ls('ph_sales_day_set', todayCT()); loadSales();
   }
   $('#dDay').addEventListener('change', function () { setDay(this.value); });
   $('#dPrev').addEventListener('click', function () { setDay(shiftDay(SALES_DAY, -1)); });
   $('#dNext').addEventListener('click', function () { setDay(shiftDay(SALES_DAY, 1)); });
-  $('#dToday').addEventListener('click', function () { setDay(todayNY()); });
+  $('#dToday').addEventListener('click', function () { setDay(todayCT()); });
 
   function loadSales() {
     var seq = ++salesSeq;
@@ -1012,14 +1013,14 @@
   }
   function outClass(v) { return v === 'Close' ? ' close' : v === 'No close' ? ' noclose' : ''; }
   function renderCal() {
-    $('#calSub').textContent = dayLong(S.day) + ' · Eastern Time';
+    $('#calSub').textContent = dayLong(S.day) + ' · Central Time';
     /* top row: who does each step (neighbours with the same role share one label) */
     var groups = [];
     SLOT_COLS.forEach(function (c) {
       var g = groups[groups.length - 1];
       if (g && g.who === c[3] && !c[2]) g.n++; else groups.push({ who: c[3], n: 1, hl: c[2] });
     });
-    var head = '<thead><tr class="cal__roles"><th class="l" rowspan="2">Time (ET)</th><th class="l" rowspan="2">Booked by</th><th class="l" rowspan="2">Prospect name</th>' +
+    var head = '<thead><tr class="cal__roles"><th class="l" rowspan="2">Time (CT)</th><th class="l" rowspan="2">Booked by</th><th class="l" rowspan="2">Prospect name</th>' +
       groups.map(function (g) {
         return '<th colspan="' + g.n + '" class="' + (g.hl ? 'hl' : 'role-' + g.who.toLowerCase()) + '">' + esc(g.who) + '</th>';
       }).join('') + '<th class="l" rowspan="2">Outcome</th></tr><tr>' +
