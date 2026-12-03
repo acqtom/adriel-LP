@@ -1232,6 +1232,9 @@
       '<div class="row2"><div class="fld"><label for="hName">Name</label><input class="inp" id="hName" list="hLeads" autocomplete="off" placeholder="Prospect’s name">' +
         '<datalist id="hLeads">' + Object.keys(leadNames).map(function (k) { return '<option value="' + esc(leadNames[k].name) + '">'; }).join('') + '</datalist></div>' +
       '<div class="fld"><label for="hTime">Call date / time (Central)</label><input class="inp" type="datetime-local" id="hTime" step="900"></div></div>' +
+      '<div class="fld"><label for="hBucket">Lead bucket type?</label><select class="sel" id="hBucket"><option value="">Select bucket</option>' +
+        ['#1 The first timer', '#2 The cautious buyer', '#3 The burned buyer', '#4 The network seeker', '#5 The step up investor']
+          .map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></div>' +
       '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden>Filled in from their application. Edit anything you need.</p>' +
       area('hStruggle', 'Main struggle') + area('hExp', 'Experience') + area('hWhy', 'Why now?') +
       area('hQual', 'Qualification', 'Capital, can they invest $7K–$12K, decision maker…') + area('hRed', 'Red flags', 'None') +
@@ -1243,10 +1246,11 @@
         if (!v('hSetter')) throw new Error('Pick the setter');
         if (!v('hName')) throw new Error('Add the prospect’s name');
         if (!v('hTime')) throw new Error('Add the call date and time');
+        if (!v('hBucket')) throw new Error('Pick the lead bucket type');
         if (!r('eventAdded') || !r('groupchat') || !r('precallSent')) throw new Error('Answer the 3 yes/no questions');
         flushSales();
         return api('/api/sales', { method: 'POST', body: {
-          action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'),
+          action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'), bucket: v('hBucket'),
           struggle: v('hStruggle'), experience: v('hExp'), whyNow: v('hWhy'), qualification: v('hQual'), redFlags: v('hRed'),
           eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent')
         } }).then(function (res) {

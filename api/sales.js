@@ -122,7 +122,7 @@ export default handle(async (req, res) => {
     case 'handoff': {
       const yn = (v) => (v === true || v === 'yes' ? true : v === false || v === 'no' ? false : null);
       const h = {
-        setter: str(b.setter, 60), name: str(b.name, 120),
+        setter: str(b.setter, 60), name: str(b.name, 120), bucket: str(b.bucket, 60),
         callTime: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.callTime || '') ? b.callTime : null,
         struggle: str(b.struggle, 2000), experience: str(b.experience, 2000), whyNow: str(b.whyNow, 2000),
         qualification: str(b.qualification, 2000), redFlags: str(b.redFlags, 2000),
