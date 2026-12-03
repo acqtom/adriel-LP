@@ -895,7 +895,6 @@
     { k: 'booked', l: 'Calls booked today' },
     { k: 'shown', l: 'Calls shown' },
     { k: 'closed', l: 'Calls closed' },
-    { k: 'cc_booked', l: 'CC calls booked' },
     { k: 'followups', l: 'Follow-up calls booked' },
     { k: 'cash', l: 'Cash collected today', money: true },
     { k: 'commission', l: 'Commission', money: true }
@@ -983,7 +982,7 @@
     return t;
   }
   function closerTotals(list) {
-    var t = { booked: 0, shown: 0, closed: 0, cc_booked: 0, followups: 0, cash: 0 };
+    var t = { booked: 0, shown: 0, closed: 0, followups: 0, cash: 0 };
     list.forEach(function (r) { var e = repDay(r).executed; Object.keys(t).forEach(function (k) { t[k] += n0(e[k]); }); });
     return t;
   }
@@ -996,7 +995,7 @@
     var out = mini('Calls booked', int(t.booked)) +
       mini('Calls shown', int(t.shown), pct0(ratio(t.shown, t.booked)) + ' show rate') +
       mini('Calls closed', int(t.closed), pct0(ratio(t.closed, t.shown)) + ' close rate (of shown)');
-    if (all) out += mini('CC calls booked', int(t.cc_booked)) + mini('Follow-ups booked', int(t.followups));
+    if (all) out += mini('Follow-ups booked', int(t.followups));
     return out + mini('Cash collected', moneyInt(t.cash));
   }
   function renderTeam() {
