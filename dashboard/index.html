@@ -580,9 +580,8 @@
     var btn = this; btn.disabled = true;
     api('/api/admin', { method: 'POST', body: { action: 'close-test' } })
       .then(function (r) {
-        toast('Close connected' + (r.org ? ' (' + r.org + ')' : '') + '. New applications will be added as leads.');
-        console.log('Close lead statuses (for CLOSE_STATUS_NEW / CLOSE_STATUS_BOOKED):\n' + r.statuses.join('\n'));
-        alert('Close is connected' + (r.org ? ' to ' + r.org : '') + '.\n\nOptional: to set a lead status automatically, add CLOSE_STATUS_NEW and/or CLOSE_STATUS_BOOKED in Vercel with one of these ids:\n\n' + r.statuses.join('\n'));
+        if (r.missing.length) toast('Close connected, but these pipeline statuses weren\u2019t found: ' + r.missing.join(', '), true);
+        else toast('Close connected' + (r.org ? ' (' + r.org + ')' : '') + '. Partial, applied and booked leads will sync.');
       })
       .catch(function (e) { toast(e.message, true); })
       .then(function () { btn.disabled = false; });

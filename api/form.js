@@ -4,6 +4,7 @@ import { db } from '../lib/db.js';
 import { handle, json, readBody, str } from '../lib/http.js';
 import { onDropoff, onSubmitted } from '../lib/alerts.js';
 import { sweepDropoffs } from '../lib/sweep.js';
+import { closeOnPartial } from '../lib/close.js';
 
 // answer key -> max length
 const ANSWERS = { situation: 300, help_with: 1000, timing: 300, capital: 100, investment: 200,
@@ -70,6 +71,7 @@ export default handle(async (req, res) => {
      str(utm.src), str(utm.cmp), str(utm.ad), device, seconds]);
 
   if (done && before?.status !== 'submitted') await onSubmitted(sql, lead);
+  else if (lead.status === 'partial' && !lead.close_id && (lead.phone || lead.email)) await closeOnPartial(sql, lead);
   await sweepDropoffs(sql);
   json(res, 200, { ok: true });
 });
