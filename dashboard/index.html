@@ -269,6 +269,7 @@
     <div class="side__foot">
       <label class="side__check"><input type="checkbox" id="noTrack"> Don't count my visits on this browser</label>
       <button class="side__btn" id="slackTest">Send Slack test messages</button>
+      <button class="side__btn" id="closeTest">Test Close connection</button>
       <button class="side__btn" id="slackReport">Send yesterday's report now</button>
       <button class="side__btn" id="logout">Log out</button>
     </div>
@@ -571,6 +572,17 @@
         var msg = 'Test sent to: ' + r.sent.join(', ');
         if (r.failed && r.failed.length) msg += '. Not sent: ' + r.failed.join(', ');
         toast(msg, r.failed && r.failed.length);
+      })
+      .catch(function (e) { toast(e.message, true); })
+      .then(function () { btn.disabled = false; });
+  });
+  $('#closeTest').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    api('/api/admin', { method: 'POST', body: { action: 'close-test' } })
+      .then(function (r) {
+        toast('Close connected' + (r.org ? ' (' + r.org + ')' : '') + '. New applications will be added as leads.');
+        console.log('Close lead statuses (for CLOSE_STATUS_NEW / CLOSE_STATUS_BOOKED):\n' + r.statuses.join('\n'));
+        alert('Close is connected' + (r.org ? ' to ' + r.org : '') + '.\n\nOptional: to set a lead status automatically, add CLOSE_STATUS_NEW and/or CLOSE_STATUS_BOOKED in Vercel with one of these ids:\n\n' + r.statuses.join('\n'));
       })
       .catch(function (e) { toast(e.message, true); })
       .then(function () { btn.disabled = false; });
