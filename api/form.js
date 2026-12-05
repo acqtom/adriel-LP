@@ -6,6 +6,8 @@ import { onDropoff, onSubmitted } from '../lib/alerts.js';
 import { sweepDropoffs } from '../lib/sweep.js';
 import { closeOnPartial } from '../lib/close.js';
 
+const DROPOFF_DELAY_MS = 60 * 1000;
+
 // answer key -> max length
 const ANSWERS = { situation: 300, help_with: 1000, timing: 300, capital: 100, investment: 200,
   problems: 5000, why_now: 5000 }; // problems/why_now: older open-ended answers
@@ -22,11 +24,19 @@ export default handle(async (req, res) => {
   /* Visitor left the page partway through the form, or on the calendar without booking */
   if (b.left === true) {
     const stage = b.stage === 'calendar' ? 'calendar' : 'question';
+    const status = stage === 'calendar' ? 'submitted' : 'partial';
+    const [mark] = await sql.query(
+      `update leads set form_seconds = coalesce($3, form_seconds), updated_at = now()
+       where visit_id = $1 and not dropoff_sent and not booked and status = $2
+       returning updated_at::text as t`, [v, status, seconds]);
+    if (!mark) return json(res, 200, { ok: true });
+    // Wait a minute before alerting: they may still book (or come back and keep going).
+    // If this wait gets cut short, the drop-off sweep sends the alert a few minutes later instead.
+    await new Promise((r) => setTimeout(r, DROPOFF_DELAY_MS));
     const [lead] = await sql.query(
-      `update leads set dropoff_sent = true, form_seconds = coalesce($3, form_seconds), updated_at = now()
-       where visit_id = $1 and not dropoff_sent and not booked
-         and status = case when $2 = 'calendar' then 'submitted' else 'partial' end
-       returning *`, [v, stage, seconds]);
+      `update leads set dropoff_sent = true
+       where visit_id = $1 and not dropoff_sent and not booked and status = $2 and updated_at <= $3::timestamptz
+       returning *`, [v, status, mark.t]);
     if (lead) await onDropoff(lead, stage, step, seconds);
     return json(res, 200, { ok: true });
   }
