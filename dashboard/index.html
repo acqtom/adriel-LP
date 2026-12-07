@@ -191,6 +191,7 @@
   .cl{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:13px}
   .cl input{width:17px;height:17px;accent-color:var(--gold);margin:1px 0 0;flex:none;cursor:pointer}
   .cl.done span{text-decoration:line-through;color:var(--soft)}
+  .cl-note{margin:8px 0 4px;font-size:12px;color:var(--soft);font-style:italic}
   .reps .empty{background:var(--card);border:1px dashed var(--goldline);border-radius:14px}
 
   /* modal */
@@ -911,10 +912,12 @@
     { k: 'commission', l: 'Commission', money: true }
   ];
   var DEFAULT_CHECKLIST = {
-    setter: ['Check current calendar for the day', 'Send last pre-call flows and update status above', 'Make sure 3-4 calls are on the calendar today',
-      'Make sure 3-4 calls are on for tomorrow', 'Hit your FUP pipeline in CRM', 'All KPI’s tracked for today'],
-    closer: ['Check calendar for today', 'Check call status above', 'Call and confirm calls if necessary', 'Send pre-call assets needed - track above',
-      'Book follow-ups for no closes / second calls', 'Review calls / identify bottlenecks / do training']
+    setter: ["Check today's calendar", "Cancel bookings that don't qualify", 'Confirm booked calls and send pre-call assets',
+      'Dial overnight leads', 'Dial new applications within 3 minutes MAX',
+      "Dial the pipeline in this order: booked, replied, applied but didn't book, partials, no-shows and reschedules",
+      'Redial the old pipeline', 'Make sure the pipeline is updated in the CRM', 'Fill in the scorecard and EOD report'],
+    closer: ["Check today's calendar", 'Confirm calls and send pre-call assets', 'Read the application and handoff note before each call',
+      'Take your calls', 'Update the pipeline in the CRM', 'Rebook no-shows', 'Book follow-ups and second calls', 'Fill in the scorecard and EOD report']
   };
   var SLOT_COLS = [
     /* [key, label, highlighted, who does it] */
@@ -1074,6 +1077,7 @@
         }).join('') + '</div>' +
         '<div class="lbl"><span>Checklist</span><small><span data-cl-count></span> <button class="link" data-edit-cl>Edit</button></small></div>' +
         '<div class="bar"><span data-cl-bar></span></div>' +
+        '<p class="cl-note">Keep Calendly, Slack, WhatsApp and Close notifications on.</p>' +
         repList(rep).map(function (item) {
           var on = !!dd.checked[item];
           return '<label class="cl' + (on ? ' done' : '') + '"><input type="checkbox" data-cl="' + esc(item) + '"' + (on ? ' checked' : '') + '><span>' + esc(item) + '</span></label>';
