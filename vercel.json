@@ -5,26 +5,12 @@
     {
       "source": "/dashboard",
       "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        }
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" }
       ]
     }
   ],
   "crons": [
-    {
-      "path": "/api/cron/report",
-      "schedule": "0 10 * * *"
-    }
-  ],
-  "functions": {
-    "api/sales.js": {
-      "maxDuration": 300
-    }
-  }
+    { "path": "/api/cron/report", "schedule": "0 10 * * *" }
+  ]
 }
