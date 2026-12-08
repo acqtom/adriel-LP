@@ -1275,7 +1275,7 @@
       '<div class="hsec">Call recording</div>' +
       '<label class="dz" id="hDrop"><input type="file" id="hFile" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.txt,.vtt,.srt">' +
         '<div class="dz__t">Drop the call recording (MP3) or transcript here</div>' +
-        '<div class="dz__s">or click to choose a file. It’s transcribed and the sections below are written for you. Only the written handoff goes to Slack.</div>' +
+        '<div class="dz__s">or click to choose a file. It’s transcribed and the sections below are written for you.</div>' +
         (missing.length ? '<div class="dz__s note--warn">Not set up yet: add ' + missing.join(', ') + ' in Vercel, then redeploy.</div>' : '') +
       '</label>' +
       '<div class="hsec">Handoff</div>' +
@@ -1300,7 +1300,7 @@
           eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent'), callId: callId
         } }).then(function (res) {
           if (objUrl) URL.revokeObjectURL(objUrl);
-          toast('Handoff sent to Slack');
+          toast(res.recordingNote || 'Handoff sent to Slack', !!res.recordingNote);
           if (res.slot && res.slot.day === S.day) setTimeout(loadSales, 700);
         });
       },
@@ -1352,7 +1352,7 @@
             if (objUrl) URL.revokeObjectURL(objUrl);
             objUrl = isText ? null : URL.createObjectURL(file);
             setDrop('done', '<div class="dz__t">✓ Done</div><div class="dz__s">' + esc(file.name) +
-              '. Answer the 3 questions below, then send.</div>' +
+              (isText ? '' : ' will be attached to the handoff in Slack') + '. Answer the 3 questions below, then send.</div>' +
               (objUrl ? '<audio controls preload="metadata" src="' + objUrl + '"></audio>' : '') +
               '<div><button type="button" class="link" data-redo>Use a different file</button></div>');
             drop.querySelector('[data-redo]').addEventListener('click', function () { callId = null; reset(); });
