@@ -208,6 +208,21 @@
   .seg label{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;font-weight:600;background:#fff}
   .seg input{accent-color:var(--gold);margin:0}
   .seg label:has(input:checked){border-color:var(--gold);background:var(--goldbg)}
+  textarea.inp{font-family:inherit;line-height:1.45}
+  .dz{display:block;border:1.5px dashed var(--goldline);border-radius:10px;padding:16px 14px;text-align:center;cursor:pointer;background:#fffdf7;margin:2px 0 16px}
+  .dz.over{background:var(--goldbg);border-color:var(--gold)}
+  .dz input{display:none}
+  .dz__t{font-weight:700;font-size:13px}
+  .dz__s{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .dz--busy{cursor:default;border-style:solid}
+  .dz--done{cursor:default;border-style:solid;border-color:var(--good);background:var(--goodbg)}
+  .dz--done .dz__t{color:var(--good)}
+  .dz--err{border-color:var(--bad);background:var(--badbg)}
+  .dz audio{width:100%;margin-top:10px;height:36px}
+  .dz .link{margin-top:6px}
+  .spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--goldline);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hsec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:4px 2px 8px}
   .from-app{background:var(--goldbg);border:1px solid var(--goldline);border-radius:9px;padding:9px 11px;font-size:12px;margin-bottom:12px}
   .from-app b{font-weight:700}
   .modal__btns{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
@@ -1225,28 +1240,54 @@
   function area(id, label, ph) {
     return '<div class="fld"><label for="' + id + '">' + label + '</label><textarea class="inp" id="' + id + '" rows="2" style="min-height:62px" placeholder="' + esc(ph || '') + '"></textarea></div>';
   }
+  // Call recording -> transcript -> handoff sections (see lib/calls.js).
+  var blobClient = null;
+  function blobUpload(file, onPct) {
+    blobClient = blobClient || import('https://esm.sh/@vercel/blob@2.9.0/client');
+    var safe = file.name.replace(/[^\w.\- ]+/g, '').replace(/\s+/g, '-').slice(-80) || 'call.mp3';
+    return blobClient.then(function (m) {
+      return m.upload('handoff-calls/' + safe, file, {
+        access: 'private', handleUploadUrl: '/api/sales?upload=1', multipart: file.size > 20 * 1024 * 1024,
+        contentType: file.type || 'audio/mpeg',
+        onUploadProgress: function (p) { onPct(Math.round(p.percentage)); }
+      });
+    });
+  }
+  var TEXT_EXT = /\.(txt|vtt|srt|md|text)$/i, AUDIO_EXT = /\.(mp3|m4a|mp4|wav|aac|ogg|webm|flac|mov)$/i;
+
   $('#writeHandoff').addEventListener('click', function () {
     if (!S) return;
     var setters = reps('setter').concat(reps('closer'));
     var leadNames = {}; S.leads.forEach(function (l) { if (l.name && !leadNames[l.name.toLowerCase()]) leadNames[l.name.toLowerCase()] = l; });
+    var cc = S.callsConnected || {};
+    var missing = [!cc.storage && 'a private Blob store', !cc.transcription && 'DEEPGRAM_API_KEY', !cc.ai && 'ANTHROPIC_API_KEY'].filter(Boolean);
+    var callId = null, busy = false, objUrl = null;
     openModal('<h3>Write a handoff</h3><p>Sends to the Handoffs channel in Slack and fills in the call on the calendar.</p>' +
       (S.handoffConnected ? '' : '<p class="note--warn" style="margin:-8px 0 14px">Slack handoffs aren’t connected yet: add SLACK_WEBHOOK_HANDOFF in Vercel, then redeploy.</p>') +
-      '<div class="fld"><label for="hSetter">Setter name</label><select class="sel" id="hSetter"><option value="">Select setter</option>' +
+      '<div class="fld"><label for="hSetter">1. Setter name</label><select class="sel" id="hSetter"><option value="">Select setter</option>' +
         setters.map(function (r) { return '<option>' + esc(r.name) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="row2"><div class="fld"><label for="hName">Name</label><input class="inp" id="hName" list="hLeads" autocomplete="off" placeholder="Prospect’s name">' +
+      '<div class="fld"><label for="hName">2. Prospect’s name</label><input class="inp" id="hName" list="hLeads" autocomplete="off" placeholder="Start typing to pick an applicant">' +
         '<datalist id="hLeads">' + Object.keys(leadNames).map(function (k) { return '<option value="' + esc(leadNames[k].name) + '">'; }).join('') + '</datalist></div>' +
-      '<div class="fld"><label for="hTime">Call date / time (Central)</label><input class="inp" type="datetime-local" id="hTime" step="900"></div></div>' +
-      '<div class="fld"><label for="hBucket">Lead bucket type?</label><select class="sel" id="hBucket"><option value="">Select bucket</option>' +
+      '<div class="fld"><label for="hTime">3. Call date / time (Central)</label><input class="inp" type="datetime-local" id="hTime" step="900"></div>' +
+      '<div class="fld"><label for="hBucket">4. Lead bucket type</label><select class="sel" id="hBucket"><option value="">Select bucket</option>' +
         ['#1 The first timer', '#2 The cautious buyer', '#3 The burned buyer', '#4 The network seeker', '#5 The step up investor']
           .map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></div>' +
-      '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden>Filled in from their application. Edit anything you need.</p>' +
+      '<div class="hsec">Call recording</div>' +
+      '<label class="dz" id="hDrop"><input type="file" id="hFile" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.txt,.vtt,.srt">' +
+        '<div class="dz__t">Drop the call recording (MP3) or transcript here</div>' +
+        '<div class="dz__s">or click to choose a file. It’s transcribed and the sections below are written for you.</div>' +
+        (missing.length ? '<div class="dz__s note--warn">Not set up yet: add ' + missing.join(', ') + ' in Vercel, then redeploy.</div>' : '') +
+      '</label>' +
+      '<div class="hsec">Handoff</div>' +
+      '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden></p>' +
       area('hStruggle', 'Main struggle') + area('hExp', 'Experience') + area('hWhy', 'Why now?') +
       area('hQual', 'Qualification', 'Capital, can they invest $7K–$12K, decision maker…') + area('hRed', 'Red flags', 'None') +
       ynSeg('eventAdded', 'Event added to calendar?') + ynSeg('groupchat', 'Groupchat made?') + ynSeg('precallSent', 'Pre-call page sent?') +
-      btns('Send to Slack'),
+      btns('Send to Slack handoff channel'),
       function (form) {
         var v = function (id) { return form.querySelector('#' + id).value.trim(); };
         var r = function (n) { var x = form.querySelector('input[name=' + n + ']:checked'); return x ? x.value : null; };
+        if (busy) throw new Error('Wait for the recording to finish');
         if (!v('hSetter')) throw new Error('Pick the setter');
         if (!v('hName')) throw new Error('Add the prospect’s name');
         if (!v('hTime')) throw new Error('Add the call date and time');
@@ -1256,22 +1297,83 @@
         return api('/api/sales', { method: 'POST', body: {
           action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'), bucket: v('hBucket'),
           struggle: v('hStruggle'), experience: v('hExp'), whyNow: v('hWhy'), qualification: v('hQual'), redFlags: v('hRed'),
-          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent')
+          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent'), callId: callId
         } }).then(function (res) {
-          toast('Handoff sent to Slack');
+          if (objUrl) URL.revokeObjectURL(objUrl);
+          toast(res.recordingNote || 'Handoff sent to Slack', !!res.recordingNote);
           if (res.slot && res.slot.day === S.day) setTimeout(loadSales, 700);
         });
       },
       function (form) {
+        var drop = form.querySelector('#hDrop'), input = form.querySelector('#hFile'), submit = form.querySelector('[type=submit]');
+        var setDrop = function (cls, html) { drop.className = 'dz' + (cls ? ' dz--' + cls : ''); drop.innerHTML = html; };
+        var fillAll = function (f) {
+          var map = { hStruggle: f.struggle, hExp: f.experience, hWhy: f.whyNow, hQual: f.qualification, hRed: f.redFlags };
+          Object.keys(map).forEach(function (id) {
+            var el = form.querySelector('#' + id);
+            if (map[id] && !(/^not covered/i.test(map[id]) && el.value.trim())) el.value = map[id];
+          });
+          var note = form.querySelector('#hFilled'); note.textContent = 'Written from the call. Read it over and edit anything you need.'; note.hidden = false;
+        };
+        var reset = function (msg) {
+          busy = false; submit.disabled = false;
+          setDrop(msg ? 'err' : '', '<input type="file" id="hFile" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.txt,.vtt,.srt">' +
+            '<div class="dz__t">' + (msg ? esc(msg) : 'Drop the call recording (MP3) or transcript here') + '</div>' +
+            '<div class="dz__s">' + (msg ? 'Drop the file again or click to retry.' : 'or click to choose a file.') + '</div>');
+          input = drop.querySelector('#hFile'); input.addEventListener('change', function () { if (this.files[0]) run(this.files[0]); });
+        };
+        var step = function (text) { setDrop('busy', '<div class="dz__t"><span class="spin"></span>' + esc(text) + '</div><div class="dz__s">Keep this window open. A long call can take a minute or two.</div>'); };
+        function run(file) {
+          if (busy) return;
+          var isText = TEXT_EXT.test(file.name), isAudio = !isText && (/^(audio|video)\//.test(file.type) || AUDIO_EXT.test(file.name));
+          if (!isText && !isAudio) return reset('That file isn’t an audio recording or a .txt transcript');
+          if (/\.docx?$/i.test(file.name)) return reset('Save the transcript as a .txt file first');
+          busy = true; submit.disabled = true; callId = null;
+          var ctx = { name: form.querySelector('#hName').value.trim(), bucket: form.querySelector('#hBucket').value };
+          var work;
+          if (isText) {
+            step('Reading the transcript…');
+            work = file.text().then(function (t) {
+              if (!t.trim()) throw new Error('That transcript is empty');
+              step('Writing the handoff from the transcript…');
+              return api('/api/sales', { method: 'POST', body: { action: 'analyzeCall', transcript: t, name: ctx.name, bucket: ctx.bucket } });
+            });
+          } else {
+            step('Uploading the recording… 0%');
+            work = blobUpload(file, function (pct) { if (pct < 100) step('Uploading the recording… ' + pct + '%'); }).then(function (blob) {
+              step('Transcribing the call and writing the handoff…');
+              return api('/api/sales', { method: 'POST', body: { action: 'analyzeCall', recording: blob.url, fileName: file.name, name: ctx.name, bucket: ctx.bucket } });
+            });
+          }
+          work.then(function (res) {
+            if (!document.body.contains(form)) return;
+            busy = false; submit.disabled = false; callId = res.callId;
+            fillAll(res.fields);
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            objUrl = isText ? null : URL.createObjectURL(file);
+            setDrop('done', '<div class="dz__t">✓ Done</div><div class="dz__s">' + esc(file.name) +
+              (isText ? '' : ' will be attached to the handoff in Slack') + '. Answer the 3 questions below, then send.</div>' +
+              (objUrl ? '<audio controls preload="metadata" src="' + objUrl + '"></audio>' : '') +
+              '<div><button type="button" class="link" data-redo>Use a different file</button></div>');
+            drop.querySelector('[data-redo]').addEventListener('click', function () { callId = null; reset(); });
+            form.querySelector('#hStruggle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }).catch(function (e) { if (document.body.contains(form)) reset(e.message || 'Something went wrong'); });
+        }
+        input.addEventListener('change', function () { if (this.files[0]) run(this.files[0]); });
+        drop.addEventListener('click', function (e) { if (busy || drop.classList.contains('dz--done')) e.preventDefault(); });
+        drop.addEventListener('dragover', function (e) { e.preventDefault(); if (!busy) drop.classList.add('over'); });
+        drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+        drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); var f = e.dataTransfer.files[0]; if (f) run(f); });
+
         form.querySelector('#hName').addEventListener('change', function () {
-          var l = leadNames[this.value.trim().toLowerCase()]; if (!l) return;
+          var l = leadNames[this.value.trim().toLowerCase()]; if (!l || callId) return;
           var a = l.answers || {};
           var fill = function (id, text) { var el = form.querySelector('#' + id); if (!el.value.trim() && text) el.value = text; };
           fill('hStruggle', a.help_with || a.problems);
           fill('hExp', a.situation);
           fill('hWhy', a.timing || a.why_now);
           fill('hQual', [a.capital && 'Capital: ' + a.capital, a.investment && 'Investment: ' + a.investment].filter(Boolean).join('\n'));
-          form.querySelector('#hFilled').hidden = false;
+          var note = form.querySelector('#hFilled'); note.textContent = 'Filled in from their application. Drop the call recording above to write it from the call instead.'; note.hidden = false;
         });
       });
   });

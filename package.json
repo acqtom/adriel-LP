@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.0"
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@neondatabase/serverless": "^1.0.0",
+    "@vercel/blob": "^2.9.0"
   }
 }
