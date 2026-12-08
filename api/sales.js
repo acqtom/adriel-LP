@@ -3,8 +3,7 @@ import { requireAuth } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { handle, json, readBody, str, HttpError } from '../lib/http.js';
 import { postSlack, slackConnected, handoffMsg } from '../lib/slack.js';
-import { Readable } from 'node:stream';
-import { uploadToken, analyzeCall, recordingStream, postRecordingToSlack, slackFilesConnected } from '../lib/calls.js';
+import { uploadToken, analyzeCall } from '../lib/calls.js';
 
 
 const ROLES = ['setter', 'closer'];
@@ -64,7 +63,7 @@ async function load(sql, d) {
     handoffConnected: slackConnected('handoff'),
     callsConnected: {
       storage: !!process.env.BLOB_READ_WRITE_TOKEN, transcription: !!process.env.DEEPGRAM_API_KEY,
-      ai: !!process.env.ANTHROPIC_API_KEY, slackFiles: slackFilesConnected(),
+      ai: !!process.env.ANTHROPIC_API_KEY,
     },
   };
 }
@@ -80,19 +79,6 @@ export default handle(async (req, res) => {
   if (!requireAuth(req, res)) return;
   const sql = await db();
 
-  // Call recording player (the link in a Slack handoff): streams the private recording to logged-in users.
-  if (req.method === 'GET' && req.query?.recording) {
-    const [call] = await sql.query(`select recording, file_name from sales_calls where id = $1`, [id(req.query.recording)]);
-    const r = call?.recording && await recordingStream(call.recording);
-    if (!r) throw new HttpError(404, 'Recording not found');
-    res.statusCode = 200;
-    res.setHeader('Content-Type', r.blob.contentType || 'audio/mpeg');
-    res.setHeader('Content-Length', String(r.blob.size));
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('Content-Disposition', `inline; filename="${(call.file_name || 'call.mp3').replace(/[^\w. -]/g, '')}"`);
-    Readable.fromWeb(r.stream).pipe(res);
-    return;
-  }
   if (req.method === 'GET') return json(res, 200, await load(sql, day(req.query?.day)));
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' });
 
@@ -159,20 +145,11 @@ export default handle(async (req, res) => {
       if (!h.setter) throw new HttpError(400, 'Pick the setter');
       if (!h.name) throw new HttpError(400, "Add the prospect's name");
       if (!h.callTime) throw new HttpError(400, 'Add the call date and time');
-      // The call recording, if one was dropped in: the audio file goes into Slack (bot token), or a link to it.
-      let call = null, recordingNote = null;
-      if (b.callId) {
-        [call] = await sql.query(`select id, recording, file_name from sales_calls where id = $1`, [id(b.callId)]);
-        h.callId = call?.id ? Number(call.id) : null;
-        if (call?.recording && !slackFilesConnected()) h.recordingLink = `https://${req.headers.host}/api/sales?recording=${call.id}`;
-      }
+      // The call the AI wrote it from (transcript kept in sales_calls).
+      if (b.callId) h.callId = id(b.callId);
       const m = handoffMsg(h);
       await postSlack('handoff', m.text, m.blocks);
       await sql.query(`insert into sales_handoffs (data) values ($1::jsonb)`, [JSON.stringify(h)]);
-      if (call?.recording && slackFilesConnected()) {
-        try { await postRecordingToSlack(call, h.name); }
-        catch (e) { console.error('Slack recording upload:', e.message); recordingNote = "The handoff was sent, but the recording couldn't be added in Slack (" + e.message + ')'; }
-      }
       // Put it on the calendar: fill the call's hour (keeping anything already typed there) and tick what's done.
       let slot = null;
       // Handoff times are Central, the same as the calendar.
@@ -186,7 +163,7 @@ export default handle(async (req, res) => {
         await saveSlot(sql, d, hour, patch);
         slot = { day: d, hour };
       }
-      return json(res, 200, { ok: true, slot, recordingNote });
+      return json(res, 200, { ok: true, slot });
     }
   }
   throw new HttpError(400, 'Unknown action');
