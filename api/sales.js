@@ -3,6 +3,7 @@ import { requireAuth } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { handle, json, readBody, str, HttpError } from '../lib/http.js';
 import { postSlack, slackConnected, handoffMsg } from '../lib/slack.js';
+import { callsConnected, transcribePiece, analyzeCall, rawBody } from '../lib/calls.js';
 import { calendlyForDay, saveCallRow, callByUri, findCall } from '../lib/calendly.js';
 
 
@@ -62,6 +63,7 @@ async function load(sql, d) {
     slots: Object.fromEntries(slots.map((r) => [r.hour, r.data])),
     leads: leads.map((l) => ({ name: l.name, email: l.email, phone: l.phone, booked: l.booked, answers: l.answers || {} })),
     handoffConnected: slackConnected('handoff'),
+    callsConnected: callsConnected(),
     calendly,
   };
 }
@@ -80,8 +82,22 @@ export default handle(async (req, res) => {
   if (req.method === 'GET') return json(res, 200, await load(sql, day(req.query?.day)));
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' });
 
+  // One ~2 minute piece of a call recording (raw WAV) -> text.
+  if (req.query?.transcribe) {
+    try {
+      const text = await transcribePiece(await rawBody(req), req.headers['x-prev-text'] ? decodeURIComponent(req.headers['x-prev-text']) : '');
+      return json(res, 200, { text });
+    } catch (e) {
+      if (e.status === 429) return json(res, 429, { error: e.message, retryAfter: e.retryAfter });
+      throw e;
+    }
+  }
   const b = readBody(req);
   switch (b.action) {
+    case 'analyzeCall': {
+      const out = await analyzeCall(sql, str(b.transcript, 400000), { name: str(b.name, 120), bucket: str(b.bucket, 60) }, str(b.fileName, 200));
+      return json(res, 200, out);
+    }
     case 'addRep': {
       const name = str(b.name, 60);
       if (!name) throw new HttpError(400, 'Add a name');
@@ -132,6 +148,7 @@ export default handle(async (req, res) => {
       const h = {
         setter: str(b.setter, 60), name: str(b.name, 120), bucket: str(b.bucket, 60),
         callTime: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.callTime || '') ? b.callTime : null,
+        callId: Number.isInteger(Number(b.callId)) && Number(b.callId) > 0 ? Number(b.callId) : null,
         eventUri: typeof b.eventUri === 'string' && b.eventUri.startsWith('https://api.calendly.com/') ? b.eventUri : null,
         struggle: str(b.struggle, 2000), experience: str(b.experience, 2000), whyNow: str(b.whyNow, 2000),
         qualification: str(b.qualification, 2000), redFlags: str(b.redFlags, 2000),

@@ -217,6 +217,20 @@
   .seg label{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;font-weight:600;background:#fff}
   .seg input{accent-color:var(--gold);margin:0}
   .seg label:has(input:checked){border-color:var(--gold);background:var(--goldbg)}
+  textarea.inp{font-family:inherit;line-height:1.45}
+  .dz{display:block;border:1.5px dashed var(--goldline);border-radius:10px;padding:16px 14px;text-align:center;cursor:pointer;background:#fffdf7;margin:2px 0 16px}
+  .dz.over{background:var(--goldbg);border-color:var(--gold)}
+  .dz input{display:none}
+  .dz__t{font-weight:700;font-size:13px}
+  .dz__s{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .dz--busy{cursor:default;border-style:solid}
+  .dz--done{cursor:default;border-style:solid;border-color:var(--good);background:var(--goodbg)}
+  .dz--done .dz__t{color:var(--good)}
+  .dz--err{border-color:var(--bad);background:var(--badbg)}
+  .dz .link{margin-top:6px}
+  .spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--goldline);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hsec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:4px 2px 8px}
   .from-app{background:var(--goldbg);border:1px solid var(--goldline);border-radius:9px;padding:9px 11px;font-size:12px;margin-bottom:12px}
   .from-app b{font-weight:700}
   .modal__btns{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
@@ -1264,6 +1278,62 @@
   function area(id, label, ph) {
     return '<div class="fld"><label for="' + id + '">' + label + '</label><textarea class="inp" id="' + id + '" rows="2" style="min-height:62px" placeholder="' + esc(ph || '') + '"></textarea></div>';
   }
+  /* Call recording -> text, in the browser: decode, shrink to 16 kHz mono, send ~2 minute WAV pieces
+     to /api/sales?transcribe=1 (free Groq Whisper), then the AI writes the handoff (lib/calls.js). */
+  var PIECE_SEC = 120, RATE = 16000;
+  var TEXT_EXT = /\.(txt|vtt|srt|md|text)$/i, AUDIO_EXT = /\.(mp3|m4a|mp4|wav|aac|ogg|oga|opus|webm|flac|mov|mpga|mpeg)$/i;
+  function decodeMono(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      return new Ctx(1, 1, RATE).decodeAudioData(buf);   /* resampled to 16 kHz while decoding */
+    }).then(function (ab) {
+      var out = ab.getChannelData(0), ch = ab.numberOfChannels;
+      if (ch > 1) {
+        for (var c = 1; c < ch; c++) { var d = ab.getChannelData(c); for (var i = 0; i < out.length; i++) out[i] += d[i]; }
+        for (var j = 0; j < out.length; j++) out[j] /= ch;
+      }
+      return out;
+    }).catch(function (e) { throw new Error('That recording couldn’t be read. Try an MP3, M4A or WAV file.'); });
+  }
+  function wavPiece(samples, from, to) {
+    var n = to - from, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    var str = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true);
+    v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) { var x = Math.max(-1, Math.min(1, samples[from + i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+    return new Blob([buf], { type: 'application/octet-stream' });
+  }
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function sendPiece(blob, prev, onWait) {
+    return fetch('/api/sales?transcribe=1', {
+      method: 'POST', credentials: 'same-origin', body: blob,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Prev-Text': encodeURIComponent(prev.slice(-300)) }
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 429) { var sec = j.retryAfter || 20; onWait(sec); return wait(sec * 1000).then(function () { return sendPiece(blob, prev, onWait); }); }
+        if (r.status === 401) { showLogin(); throw new Error('Please log in again'); }
+        if (!r.ok) throw new Error(j.error || 'Transcription failed (' + r.status + ')');
+        return j.text || '';
+      });
+    });
+  }
+  function transcribeFile(file, step) {
+    step('Reading the recording…');
+    return decodeMono(file).then(function (samples) {
+      var per = PIECE_SEC * RATE, total = Math.ceil(samples.length / per), parts = [];
+      if (!total) throw new Error('That recording is empty');
+      var next = function (i) {
+        if (i >= total) return parts.join(' ').replace(/\s+/g, ' ').trim();
+        step('Transcribing the call… ' + Math.round(i / total * 100) + '%');
+        return sendPiece(wavPiece(samples, i * per, Math.min(samples.length, (i + 1) * per)), parts.join(' '), function (sec) {
+          step('Free plan limit reached, waiting ' + sec + 's… (' + Math.round(i / total * 100) + '% done)');
+        }).then(function (t) { parts.push(t); return next(i + 1); });
+      };
+      return next(0);
+    });
+  }
+
   $('#writeHandoff').addEventListener('click', function () {
     if (!S) return;
     var setters = reps('setter').concat(reps('closer'));
@@ -1274,7 +1344,9 @@
       return Object.assign({ label: (b.name || 'Unknown') + ' · ' + dayDate(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' · ' + timeText(h, m) + ' CT' }, b);
     });
     var bookedNames = {}; bookings.forEach(function (b) { if (b.name) bookedNames[b.name.toLowerCase()] = 1; });
-    var eventUri = null;
+    var eventUri = null, callId = null, busy = false;
+    var cc = S.callsConnected || {};
+    var missing = [!cc.transcription && 'GROQ_API_KEY', !cc.ai && 'GEMINI_API_KEY'].filter(Boolean);
     openModal('<h3>Write a handoff</h3><p>Sends to the Handoffs channel in Slack and fills in the call on the calendar.</p>' +
       (S.handoffConnected ? '' : '<p class="note--warn" style="margin:-8px 0 14px">Slack handoffs aren’t connected yet: add SLACK_WEBHOOK_HANDOFF in Vercel, then redeploy.</p>') +
       '<div class="fld"><label for="hSetter">Setter name</label><select class="sel" id="hSetter"><option value="">Select setter</option>' +
@@ -1286,14 +1358,18 @@
       '<div class="fld"><label for="hBucket">Lead bucket type?</label><select class="sel" id="hBucket"><option value="">Select bucket</option>' +
         ['#1 The first timer', '#2 The cautious buyer', '#3 The burned buyer', '#4 The network seeker', '#5 The step up investor']
           .map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></div>' +
-      '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden>Filled in from their application. Edit anything you need.</p>' +
+      '<div class="hsec">Call recording</div>' +
+      '<label class="dz" id="hDrop"></label>' +
+      '<div class="hsec">Handoff</div>' +
+      '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden></p>' +
       area('hStruggle', 'Main struggle') + area('hExp', 'Experience') + area('hWhy', 'Why now?') +
       area('hQual', 'Qualification', 'Capital, can they invest $7K–$12K, decision maker…') + area('hRed', 'Red flags', 'None') +
       ynSeg('eventAdded', 'Event added to calendar?') + ynSeg('groupchat', 'Groupchat made?') + ynSeg('precallSent', 'Pre-call page sent?') +
-      btns('Send to Slack'),
+      btns('Send to Slack handoff channel'),
       function (form) {
         var v = function (id) { return form.querySelector('#' + id).value.trim(); };
         var r = function (n) { var x = form.querySelector('input[name=' + n + ']:checked'); return x ? x.value : null; };
+        if (busy) throw new Error('Wait for the recording to finish');
         if (!v('hSetter')) throw new Error('Pick the setter');
         if (!v('hName')) throw new Error('Add the prospect’s name');
         if (!v('hTime')) throw new Error('Add the call date and time');
@@ -1303,13 +1379,61 @@
         return api('/api/sales', { method: 'POST', body: {
           action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'), bucket: v('hBucket'),
           struggle: v('hStruggle'), experience: v('hExp'), whyNow: v('hWhy'), qualification: v('hQual'), redFlags: v('hRed'),
-          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent'), eventUri: eventUri
+          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent'), eventUri: eventUri, callId: callId
         } }).then(function (res) {
           toast('Handoff sent to Slack');
           if (res.slot && res.slot.day === S.day) setTimeout(loadSales, 700);
         });
       },
       function (form) {
+        /* recording drop box */
+        var drop = form.querySelector('#hDrop'), submit = form.querySelector('[type=submit]');
+        var setDrop = function (cls, html) { drop.className = 'dz' + (cls ? ' dz--' + cls : ''); drop.innerHTML = html; };
+        var idle = function (err) {
+          busy = false; submit.disabled = false;
+          setDrop(err ? 'err' : '', '<input type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.txt,.vtt,.srt">' +
+            '<div class="dz__t">' + (err ? esc(err) : 'Drop the call recording (MP3) or transcript here') + '</div>' +
+            '<div class="dz__s">' + (err ? 'Drop the file again or click to retry.' : 'or click to choose a file. It’s transcribed and the handoff below is written for you.') + '</div>' +
+            (missing.length && !err ? '<div class="dz__s note--warn">Not set up yet: add ' + missing.join(' and ') + ' in Vercel, then redeploy.</div>' : ''));
+          drop.querySelector('input').addEventListener('change', function () { if (this.files[0]) run(this.files[0]); });
+        };
+        var step = function (t) { setDrop('busy', '<div class="dz__t"><span class="spin"></span>' + esc(t) + '</div><div class="dz__s">Keep this window open. A long call can take a few minutes.</div>'); };
+        function fillAll(f) {
+          var map = { hStruggle: f.struggle, hExp: f.experience, hWhy: f.whyNow, hQual: f.qualification, hRed: f.redFlags };
+          Object.keys(map).forEach(function (id) {
+            var el = form.querySelector('#' + id);
+            if (map[id] && !(/^not covered/i.test(map[id]) && el.value.trim())) el.value = map[id];
+          });
+          var note = form.querySelector('#hFilled'); note.textContent = 'Written from the call. Read it over and edit anything you need.'; note.hidden = false;
+        }
+        function run(file) {
+          if (busy) return;
+          var isText = TEXT_EXT.test(file.name);
+          if (/\.docx?$/i.test(file.name)) return idle('Save the transcript as a .txt file first');
+          if (!isText && !/^(audio|video)\//.test(file.type) && !AUDIO_EXT.test(file.name)) return idle('That file isn’t an audio recording or a .txt transcript');
+          busy = true; submit.disabled = true; callId = null;
+          var getText = isText ? file.text() : transcribeFile(file, step);
+          getText.then(function (t) {
+            if (!String(t).trim()) throw new Error(isText ? 'That transcript is empty' : 'No speech was found in that recording');
+            step('Writing the handoff…');
+            return api('/api/sales', { method: 'POST', body: { action: 'analyzeCall', transcript: t, fileName: file.name,
+              name: form.querySelector('#hName').value.trim(), bucket: form.querySelector('#hBucket').value } });
+          }).then(function (res) {
+            if (!document.body.contains(form)) return;
+            busy = false; submit.disabled = false; callId = res.callId;
+            fillAll(res.fields);
+            setDrop('done', '<div class="dz__t">✓ Done</div><div class="dz__s">' + esc(file.name) + '. Read the handoff over, answer the 3 questions below, then send.</div>' +
+              '<div><button type="button" class="link" data-redo>Use a different file</button></div>');
+            drop.querySelector('[data-redo]').addEventListener('click', function (e) { e.preventDefault(); callId = null; idle(); });
+            form.querySelector('#hStruggle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }).catch(function (e) { if (document.body.contains(form)) idle(e.message || 'Something went wrong'); });
+        }
+        idle();
+        drop.addEventListener('click', function (e) { if (busy || drop.classList.contains('dz--done')) e.preventDefault(); });
+        drop.addEventListener('dragover', function (e) { e.preventDefault(); if (!busy) drop.classList.add('over'); });
+        drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+        drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); var f = e.dataTransfer.files[0]; if (f) run(f); });
+
         var nameEl = form.querySelector('#hName');
         nameEl.addEventListener('input', function () {
           var b = bookings.find(function (x) { return x.label === nameEl.value; });
@@ -1335,7 +1459,8 @@
           fill('hExp', a.situation);
           fill('hWhy', a.timing || a.why_now);
           fill('hQual', [a.capital && 'Capital: ' + a.capital, a.investment && 'Investment: ' + a.investment].filter(Boolean).join('\n'));
-          form.querySelector('#hFilled').hidden = false;
+          if (callId) return;
+          var note = form.querySelector('#hFilled'); note.textContent = 'Filled in from their application. Drop the call recording above to write it from the call.'; note.hidden = false;
         }
       });
   });
