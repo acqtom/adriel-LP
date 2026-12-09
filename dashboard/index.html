@@ -172,7 +172,6 @@
   .cal tr.call.cx .pn{text-decoration:line-through}
   .cal td.p{text-align:left;min-width:170px;padding-left:8px}
   .cal .pn{font-weight:700;font-size:12.5px}
-  .cal .pm{font-size:10.5px;color:var(--soft);white-space:nowrap}
   .cal .tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 5px;margin-left:5px;background:#e8f0fb;color:#2b5aa0;vertical-align:1px}
   .cal .tag--cx{background:var(--badbg);color:var(--bad)}
   .cal tr.hour-more td.t{color:var(--soft);font-weight:500}
@@ -1066,11 +1065,10 @@
     var body = hours.map(function (h) {
       var calls = cal.calls.filter(function (c) { return c.hour === h; });
       var rows = calls.map(function (c) {
-        var meta = [c.email, c.phone, c.host && 'with ' + c.host].filter(Boolean).join(' · ');
         return calRow('data-call="' + esc(c.uri) + '"', 'call' + (c.canceled ? ' cx' : ''), timeText(h, c.minute), c.data || {},
           '<td class="p"><span class="pn">' + esc(c.name || 'Unknown') + '</span>' +
           (c.canceled ? '<span class="tag tag--cx">Canceled</span>' : '<span class="tag" title="' + esc(c.event || '') + '">Calendly</span>') +
-          (meta ? '<div class="pm">' + esc(meta) + '</div>' : '') + '</td>');
+          '</td>');
       });
       var s = S.slots[h] || {};
       var typed = Object.keys(s).some(function (k) { return s[k]; });
