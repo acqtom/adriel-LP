@@ -166,6 +166,16 @@
   select.cin{cursor:pointer}
   .cin--setter{min-width:140px}
   .cin--prospect{min-width:150px}
+  .cal tr.call td{background:#fffdf5}
+  .cal tr.call td.hl{background:var(--goldbg)}
+  .cal tr.call.cx td{opacity:.55}
+  .cal tr.call.cx .pn{text-decoration:line-through}
+  .cal td.p{text-align:left;min-width:170px;padding-left:8px}
+  .cal .pn{font-weight:700;font-size:12.5px}
+  .cal .pm{font-size:10.5px;color:var(--soft);white-space:nowrap}
+  .cal .tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 5px;margin-left:5px;background:#e8f0fb;color:#2b5aa0;vertical-align:1px}
+  .cal .tag--cx{background:var(--badbg);color:var(--bad)}
+  .cal tr.hour-more td.t{color:var(--soft);font-weight:500}
   .cin--out{min-width:120px}
   .cin--out.close{background:var(--goodbg);border-color:#9fd3b2;color:var(--good);font-weight:700}
   .cin--out.noclose{background:var(--badbg);border-color:#f0cfc6;color:var(--bad)}
@@ -1025,8 +1035,19 @@
     return '<option value="">Select setter</option>' + names.map(function (n) { return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
   }
   function outClass(v) { return v === 'Close' ? ' close' : v === 'No close' ? ' noclose' : ''; }
+  function calRow(attrs, cls, timeText, s, prospectCell) {
+    return '<tr ' + attrs + (cls ? ' class="' + cls + '"' : '') + '><td class="t">' + timeText + '</td>' +
+      '<td><select class="cin cin--setter" data-f="setter" aria-label="Booked by">' + setterOptions(s.setter || '') + '</select></td>' +
+      prospectCell +
+      SLOT_COLS.map(function (c) { return '<td' + (c[2] ? ' class="hl"' : '') + '><input type="checkbox" data-f="' + c[0] + '"' + (s[c[0]] ? ' checked' : '') + ' aria-label="' + esc(c[1]) + '"></td>'; }).join('') +
+      '<td><select class="cin cin--out' + outClass(s.outcome) + '" data-f="outcome" aria-label="Outcome"><option value="">–</option>' +
+      OUTCOMES.map(function (o) { return '<option' + (o === s.outcome ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></td></tr>';
+  }
+  function timeText(h, m) { return (h % 12 || 12) + ':' + String(m || 0).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); }
   function renderCal() {
-    $('#calSub').textContent = dayLong(S.day) + ' · Central Time';
+    var cal = S.calendly || { connected: false, calls: [] };
+    $('#calSub').textContent = dayLong(S.day) + ' · Central Time' +
+      (cal.connected ? ' · Calls sync from Calendly' + (cal.error ? ' (last sync failed: ' + cal.error + ')' : '') : '');
     /* top row: who does each step (neighbours with the same role share one label) */
     var groups = [];
     SLOT_COLS.forEach(function (c) {
@@ -1038,23 +1059,43 @@
         return '<th colspan="' + g.n + '" class="' + (g.hl ? 'hl' : 'role-' + g.who.toLowerCase()) + '">' + esc(g.who) + '</th>';
       }).join('') + '<th class="l" rowspan="2">Outcome</th></tr><tr>' +
       SLOT_COLS.map(function (c) { return '<th' + (c[2] ? ' class="hl"' : '') + '>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead>';
-    var body = HOURS.map(function (h) {
+    /* every hour 5 AM–9 PM, plus any hour with a call; Calendly calls first, then the hand-typed row */
+    var hours = HOURS.slice();
+    cal.calls.forEach(function (c) { if (hours.indexOf(c.hour) === -1) hours.push(c.hour); });
+    hours.sort(function (a, b) { return a - b; });
+    var body = hours.map(function (h) {
+      var calls = cal.calls.filter(function (c) { return c.hour === h; });
+      var rows = calls.map(function (c) {
+        var meta = [c.email, c.phone, c.host && 'with ' + c.host].filter(Boolean).join(' · ');
+        return calRow('data-call="' + esc(c.uri) + '"', 'call' + (c.canceled ? ' cx' : ''), timeText(h, c.minute), c.data || {},
+          '<td class="p"><span class="pn">' + esc(c.name || 'Unknown') + '</span>' +
+          (c.canceled ? '<span class="tag tag--cx">Canceled</span>' : '<span class="tag" title="' + esc(c.event || '') + '">Calendly</span>') +
+          (meta ? '<div class="pm">' + esc(meta) + '</div>' : '') + '</td>');
+      });
       var s = S.slots[h] || {};
-      return '<tr data-hour="' + h + '"><td class="t">' + hourText(h) + '</td>' +
-        '<td><select class="cin cin--setter" data-f="setter" aria-label="Booked by">' + setterOptions(s.setter || '') + '</select></td>' +
-        '<td><input class="cin cin--prospect" data-f="prospect" placeholder="Prospect name" value="' + esc(s.prospect || '') + '" aria-label="Prospect name"></td>' +
-        SLOT_COLS.map(function (c) { return '<td' + (c[2] ? ' class="hl"' : '') + '><input type="checkbox" data-f="' + c[0] + '"' + (s[c[0]] ? ' checked' : '') + ' aria-label="' + esc(c[1]) + '"></td>'; }).join('') +
-        '<td><select class="cin cin--out' + outClass(s.outcome) + '" data-f="outcome" aria-label="Outcome"><option value="">–</option>' +
-        OUTCOMES.map(function (o) { return '<option' + (o === s.outcome ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></td></tr>';
+      var typed = Object.keys(s).some(function (k) { return s[k]; });
+      if (!calls.length || typed) {
+        rows.push(calRow('data-hour="' + h + '"', calls.length ? 'hour-more' : '', hourText(h), s,
+          '<td><input class="cin cin--prospect" data-f="prospect" placeholder="Prospect name" value="' + esc(s.prospect || '') + '" aria-label="Prospect name"></td>'));
+      }
+      return rows.join('');
     }).join('');
     $('#cal').innerHTML = head + '<tbody>' + body + '</tbody>';
   }
+  function callByUri(uri) { return ((S.calendly || {}).calls || []).find(function (c) { return c.uri === uri; }); }
   function slotChange(e) {
-    var el = e.target, f = el.dataset.f, tr = el.closest('tr[data-hour]'); if (!f || !tr) return;
-    var h = +tr.dataset.hour, v = el.type === 'checkbox' ? el.checked : el.value;
-    (S.slots[h] || (S.slots[h] = {}))[f] = v;
+    var el = e.target, f = el.dataset.f; if (!f) return;
+    var v = el.type === 'checkbox' ? el.checked : el.value, p = {}; p[f] = v;
     if (f === 'outcome') el.className = 'cin cin--out' + outClass(v);
-    var p = {}; p[f] = v;
+    var callTr = el.closest('tr[data-call]');
+    if (callTr) {
+      var c = callByUri(callTr.dataset.call); if (!c) return;
+      (c.data || (c.data = {}))[f] = v;
+      return queue('call:' + c.uri, { action: 'saveCall', uri: c.uri }, 'patch', p);
+    }
+    var tr = el.closest('tr[data-hour]'); if (!tr) return;
+    var h = +tr.dataset.hour;
+    (S.slots[h] || (S.slots[h] = {}))[f] = v;
     queue('slot:' + S.day + ':' + h, { action: 'saveSlot', day: S.day, hour: h }, 'patch', p);
   }
   $('#cal').addEventListener('change', slotChange);
@@ -1229,12 +1270,20 @@
     if (!S) return;
     var setters = reps('setter').concat(reps('closer'));
     var leadNames = {}; S.leads.forEach(function (l) { if (l.name && !leadNames[l.name.toLowerCase()]) leadNames[l.name.toLowerCase()] = l; });
+    // Calls booked in Calendly: picking one fills in the name and call time.
+    var bookings = ((S.calendly || {}).bookings || []).map(function (b) {
+      var d = b.callTime.slice(0, 10), h = +b.callTime.slice(11, 13), m = +b.callTime.slice(14, 16);
+      return Object.assign({ label: (b.name || 'Unknown') + ' · ' + dayDate(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' · ' + timeText(h, m) + ' CT' }, b);
+    });
+    var bookedNames = {}; bookings.forEach(function (b) { if (b.name) bookedNames[b.name.toLowerCase()] = 1; });
+    var eventUri = null;
     openModal('<h3>Write a handoff</h3><p>Sends to the Handoffs channel in Slack and fills in the call on the calendar.</p>' +
       (S.handoffConnected ? '' : '<p class="note--warn" style="margin:-8px 0 14px">Slack handoffs aren’t connected yet: add SLACK_WEBHOOK_HANDOFF in Vercel, then redeploy.</p>') +
       '<div class="fld"><label for="hSetter">Setter name</label><select class="sel" id="hSetter"><option value="">Select setter</option>' +
         setters.map(function (r) { return '<option>' + esc(r.name) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="row2"><div class="fld"><label for="hName">Name</label><input class="inp" id="hName" list="hLeads" autocomplete="off" placeholder="Prospect’s name">' +
-        '<datalist id="hLeads">' + Object.keys(leadNames).map(function (k) { return '<option value="' + esc(leadNames[k].name) + '">'; }).join('') + '</datalist></div>' +
+      '<div class="row2"><div class="fld"><label for="hName">Name</label><input class="inp" id="hName" list="hLeads" autocomplete="off" placeholder="' + (bookings.length ? 'Search booked calls' : 'Prospect’s name') + '">' +
+        '<datalist id="hLeads">' + bookings.map(function (b) { return '<option value="' + esc(b.label) + '">'; }).join('') +
+          Object.keys(leadNames).filter(function (k) { return !bookedNames[k]; }).map(function (k) { return '<option value="' + esc(leadNames[k].name) + '">'; }).join('') + '</datalist></div>' +
       '<div class="fld"><label for="hTime">Call date / time (Central)</label><input class="inp" type="datetime-local" id="hTime" step="900"></div></div>' +
       '<div class="fld"><label for="hBucket">Lead bucket type?</label><select class="sel" id="hBucket"><option value="">Select bucket</option>' +
         ['#1 The first timer', '#2 The cautious buyer', '#3 The burned buyer', '#4 The network seeker', '#5 The step up investor']
@@ -1256,15 +1305,32 @@
         return api('/api/sales', { method: 'POST', body: {
           action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'), bucket: v('hBucket'),
           struggle: v('hStruggle'), experience: v('hExp'), whyNow: v('hWhy'), qualification: v('hQual'), redFlags: v('hRed'),
-          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent')
+          eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent'), eventUri: eventUri
         } }).then(function (res) {
           toast('Handoff sent to Slack');
           if (res.slot && res.slot.day === S.day) setTimeout(loadSales, 700);
         });
       },
       function (form) {
-        form.querySelector('#hName').addEventListener('change', function () {
-          var l = leadNames[this.value.trim().toLowerCase()]; if (!l) return;
+        var nameEl = form.querySelector('#hName');
+        nameEl.addEventListener('input', function () {
+          var b = bookings.find(function (x) { return x.label === nameEl.value; });
+          if (b) {
+            eventUri = b.uri; nameEl.value = b.name || '';
+            form.querySelector('#hTime').value = b.callTime;
+            fillFrom(leadFor(b));
+          } else if (eventUri) {
+            var cur = bookings.find(function (x) { return x.uri === eventUri; });
+            if (!cur || nameEl.value.trim().toLowerCase() !== String(cur.name || '').toLowerCase()) eventUri = null;
+          }
+        });
+        function leadFor(b) {
+          var em = String(b.email || '').toLowerCase();
+          return S.leads.find(function (l) { return em && String(l.email || '').toLowerCase() === em; }) || leadNames[String(b.name || '').toLowerCase()];
+        }
+        nameEl.addEventListener('change', function () { if (!eventUri) fillFrom(leadNames[this.value.trim().toLowerCase()]); });
+        function fillFrom(l) {
+          if (!l) return;
           var a = l.answers || {};
           var fill = function (id, text) { var el = form.querySelector('#' + id); if (!el.value.trim() && text) el.value = text; };
           fill('hStruggle', a.help_with || a.problems);
@@ -1272,7 +1338,7 @@
           fill('hWhy', a.timing || a.why_now);
           fill('hQual', [a.capital && 'Capital: ' + a.capital, a.investment && 'Investment: ' + a.investment].filter(Boolean).join('\n'));
           form.querySelector('#hFilled').hidden = false;
-        });
+        }
       });
   });
 

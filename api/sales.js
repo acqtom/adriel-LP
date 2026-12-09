@@ -3,6 +3,7 @@ import { requireAuth } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { handle, json, readBody, str, HttpError } from '../lib/http.js';
 import { postSlack, slackConnected, handoffMsg } from '../lib/slack.js';
+import { calendlyForDay, saveCallRow, callByUri, findCall } from '../lib/calendly.js';
 
 
 const ROLES = ['setter', 'closer'];
@@ -44,6 +45,7 @@ function slotPatch(o) {
 }
 
 async function load(sql, d) {
+  const calendly = await calendlyForDay(sql, d); // first: a synced call can take over a hand-typed row
   const [reps, days, slots, leads] = await Promise.all([
     sql.query(`select id, name, role, goals, checklist from sales_reps where active order by created_at, id`),
     sql.query(`select rep_id, executed, checked from sales_rep_days where day = $1`, [d]),
@@ -60,6 +62,7 @@ async function load(sql, d) {
     slots: Object.fromEntries(slots.map((r) => [r.hour, r.data])),
     leads: leads.map((l) => ({ name: l.name, email: l.email, phone: l.phone, booked: l.booked, answers: l.answers || {} })),
     handoffConnected: slackConnected('handoff'),
+    calendly,
   };
 }
 
@@ -119,11 +122,17 @@ export default handle(async (req, res) => {
       await saveSlot(sql, day(b.day), hour, slotPatch(b.patch));
       return json(res, 200, { ok: true });
     }
+    case 'saveCall': {
+      if (typeof b.uri !== 'string' || !b.uri.startsWith('https://api.calendly.com/')) throw new HttpError(400, 'Bad call');
+      await saveCallRow(sql, b.uri, slotPatch(b.patch));
+      return json(res, 200, { ok: true });
+    }
     case 'handoff': {
       const yn = (v) => (v === true || v === 'yes' ? true : v === false || v === 'no' ? false : null);
       const h = {
         setter: str(b.setter, 60), name: str(b.name, 120), bucket: str(b.bucket, 60),
         callTime: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.callTime || '') ? b.callTime : null,
+        eventUri: typeof b.eventUri === 'string' && b.eventUri.startsWith('https://api.calendly.com/') ? b.eventUri : null,
         struggle: str(b.struggle, 2000), experience: str(b.experience, 2000), whyNow: str(b.whyNow, 2000),
         qualification: str(b.qualification, 2000), redFlags: str(b.redFlags, 2000),
         eventAdded: yn(b.eventAdded), groupchat: yn(b.groupchat), precallSent: yn(b.precallSent),
@@ -134,18 +143,28 @@ export default handle(async (req, res) => {
       const m = handoffMsg(h);
       await postSlack('handoff', m.text, m.blocks);
       await sql.query(`insert into sales_handoffs (data) values ($1::jsonb)`, [JSON.stringify(h)]);
-      // Put it on the calendar: fill the call's hour (keeping anything already typed there) and tick what's done.
+      // Tick it on the calendar: the Calendly call they picked, or (typed by hand) the call's hour.
+      const ticks = { handoff: true };
+      if (h.groupchat) ticks.groupchat = true;
+      if (h.precallSent) ticks.assets = true;
       let slot = null;
-      // Handoff times are Central, the same as the calendar.
-      const d = h.callTime.slice(0, 10), hour = Number(h.callTime.slice(11, 13));
-      const [cur] = await sql.query(`select data from sales_slots where day = $1 and hour = $2`, [d, hour]);
-      const data = cur?.data || {};
-      if (!data.prospect || data.prospect.toLowerCase() === h.name.toLowerCase()) {
-        const patch = { prospect: data.prospect || h.name, handoff: true };
-        if (!data.setter) patch.setter = h.setter;
-        if (h.groupchat) patch.groupchat = true;
-        await saveSlot(sql, d, hour, patch);
-        slot = { day: d, hour };
+      const call = (h.eventUri && await callByUri(sql, h.eventUri)) || await findCall(sql, h.callTime, h.name);
+      if (call) {
+        const patch = { ...ticks };
+        if (!call.data?.setter) patch.setter = h.setter;
+        await saveCallRow(sql, call.uri, patch);
+        slot = { day: call.day };
+      } else {
+        // Handoff times are Central, the same as the calendar.
+        const d = h.callTime.slice(0, 10), hour = Number(h.callTime.slice(11, 13));
+        const [cur] = await sql.query(`select data from sales_slots where day = $1 and hour = $2`, [d, hour]);
+        const data = cur?.data || {};
+        if (!data.prospect || data.prospect.toLowerCase() === h.name.toLowerCase()) {
+          const patch = { prospect: data.prospect || h.name, ...ticks };
+          if (!data.setter) patch.setter = h.setter;
+          await saveSlot(sql, d, hour, patch);
+          slot = { day: d, hour };
+        }
       }
       return json(res, 200, { ok: true, slot });
     }
