@@ -179,8 +179,15 @@
   .cin--out.close{background:var(--goodbg);border-color:#9fd3b2;color:var(--good);font-weight:700}
   .cin--out.noclose{background:var(--badbg);border-color:#f0cfc6;color:var(--bad)}
 
-  .reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px}
-  .rep{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .reps{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .rep{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;container-type:inline-size}
+  /* wide card: numbers on the left, checklist on the right */
+  @container (min-width:600px){
+    .rep__body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px}
+    .rep__main .kpis{margin-bottom:0}
+  }
+  @media (max-width:1100px){ .teams{grid-template-columns:minmax(0,1fr)} }
   .rep__head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
   .rep__head b{font-size:15px;font-weight:800}
   .rep__head > span{display:flex;align-items:center;gap:10px}
@@ -448,10 +455,10 @@
           <div class="tbl-wrap"><table class="cal" id="cal"></table></div>
         </div>
 
-        <h2>Setters</h2>
-        <div class="reps" id="setters"></div>
-        <h2>Closers</h2>
-        <div class="reps" id="closers"></div>
+        <div class="teams">
+          <div><h2>Setters</h2><div class="reps" id="setters"></div></div>
+          <div><h2>Closers</h2><div class="reps" id="closers"></div></div>
+        </div>
         <p class="foot">Everything saves automatically. Goals and checklist items stay the same each day; executed numbers, ticks and the calendar are saved per day (Central time).</p>
       </div>
     </section>
@@ -1118,7 +1125,7 @@
     var val = function (v) { return v == null ? '' : esc(v); };
     return '<div class="rep" data-rep="' + rep.id + '">' +
       '<div class="rep__head"><b>' + esc(rep.name) + '</b><span><span class="role">' + (rep.role === 'closer' ? 'Closer' : 'Setter') + '</span><button class="link" data-edit-rep>Edit</button></span></div>' +
-      '<div class="rep__body">' +
+      '<div class="rep__body"><div class="rep__main">' +
         '<div class="lbl"><span>Metrics</span><small>' + dayLong(S.day) + '</small></div><div class="mini mini--3" data-metrics></div>' +
         '<div class="lbl"><span>KPIs · ' + dayShort(S.day) + '</span></div>' +
         '<div class="kpis"><div class="kpi kpi--head"><span>KPI</span><span>Executed</span><span>Goal</span></div>' +
@@ -1128,6 +1135,7 @@
             '<input class="kpi__ex" inputmode="decimal" data-ex="' + k.k + '" value="' + val(dd.executed[k.k]) + '"' + ph + ' aria-label="' + esc(k.l) + ' executed">' +
             '<input inputmode="decimal" data-goal="' + k.k + '" value="' + val(goals[k.k]) + '"' + ph + ' aria-label="' + esc(k.l) + ' goal"></div>';
         }).join('') + '</div>' +
+        '</div><div class="rep__side">' +
         '<div class="lbl"><span>Checklist</span><small><span data-cl-count></span> <button class="link" data-edit-cl>Edit</button></small></div>' +
         '<div class="bar"><span data-cl-bar></span></div>' +
         '<p class="cl-note">Keep Calendly, Slack, WhatsApp and Close notifications on.</p>' +
@@ -1135,7 +1143,7 @@
           var on = !!dd.checked[item];
           return '<label class="cl' + (on ? ' done' : '') + '"><input type="checkbox" data-cl="' + esc(item) + '"' + (on ? ' checked' : '') + '><span>' + esc(item) + '</span></label>';
         }).join('') +
-      '</div></div>';
+      '</div></div></div>';
   }
   function updateRep(rep) {
     var el = document.querySelector('.rep[data-rep="' + rep.id + '"]'); if (!el) return;
