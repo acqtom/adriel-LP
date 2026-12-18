@@ -34,7 +34,7 @@
       sub: 'This is separate from the mentorship. It tells us what size project makes sense for you right now.',
       choices: ['$500k - $1M', '$300k - $500k', '$100k - $300k', '$50k - $100k', 'Under $50k'] },
     { key: 'investment', type: 'choice', required: true,
-      title: 'If we can help you, the investment is $7,000-$12,000 depending on the level of support. Can you invest at this level?',
+      title: 'If we can help you, the investment is $10,000-$20,000 depending on the level of support. Can you invest at this level?',
       sub: 'We will only ask you to join us if we 100% believe we can deliver you your goals.',
       choices: ['Yes, I have the resources to pay in full', "I'd need to split it up into 12-24 payments",
                 "I can't afford that level of investment right now"],

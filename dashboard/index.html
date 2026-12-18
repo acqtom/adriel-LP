@@ -513,14 +513,14 @@
     'Phone number',
     'Email',
     'Capital for the project',
-    'Can invest $7K–$12K?'
+    'Can invest $10K–$20K?'
   ];
   var ANSWER_COLS = [
     { key: 'situation', label: 'Situation', wide: true },
     { key: 'help_with', label: 'Needs help with', wide: true, fallback: 'problems' },
     { key: 'timing', label: 'Why now', wide: true, fallback: 'why_now' },
     { key: 'capital', label: 'Capital' },
-    { key: 'investment', label: 'Can invest $7K–$12K', wide: true }
+    { key: 'investment', label: 'Can invest $10K–$20K', wide: true }
   ];
   var BUTTONS = [
     ['proof', 'Under the proof cards'],
@@ -1412,7 +1412,7 @@
       '<div class="hsec">Handoff</div>' +
       '<p class="note" id="hFilled" style="margin:-4px 2px 12px" hidden></p>' +
       area('hStruggle', 'Main struggle') + area('hExp', 'Experience') + area('hWhy', 'Why now?') +
-      area('hQual', 'Qualification', 'Capital, can they invest $7K–$12K, decision maker…') + area('hRed', 'Red flags', 'None') +
+      area('hQual', 'Qualification', 'Capital, can they invest $10K–$20K, decision maker…') + area('hRed', 'Red flags', 'None') +
       ynSeg('eventAdded', 'Event added to calendar?') + ynSeg('groupchat', 'Groupchat made?') + ynSeg('precallSent', 'Pre-call page sent?') +
       btns('Send to Slack handoff channel'),
       function (form) {
