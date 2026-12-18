@@ -237,6 +237,11 @@
   .dz .link{margin-top:6px}
   .spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--goldline);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .lscore{display:grid;gap:8px}
+  .lscore label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;background:#fff;font-size:12.5px;line-height:1.4}
+  .lscore label:has(input:checked){border-color:var(--gold);background:var(--goldbg)}
+  .lscore input{accent-color:var(--gold);margin:2px 0 0;flex:none}
+  .lscore b{font-size:15px;font-weight:800;min-width:14px}
   .hsec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:4px 2px 8px}
   .from-app{background:var(--goldbg);border:1px solid var(--goldline);border-radius:9px;padding:9px 11px;font-size:12px;margin-bottom:12px}
   .from-app b{font-weight:700}
@@ -1366,6 +1371,11 @@
       '<div class="fld"><label for="hBucket">Lead bucket type?</label><select class="sel" id="hBucket"><option value="">Select bucket</option>' +
         ['#1 The first timer', '#2 The cautious buyer', '#3 The burned buyer', '#4 The network seeker', '#5 The step up investor']
           .map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fld"><span>Lead score</span><div class="lscore">' + [
+        [3, 'Banger lead that’s in-market, has good paying job/savings/good credit, can PIF, and is responsive.'],
+        [2, 'Good lead, in market, has good paying job/savings/good credit, can pay in payments for sure, responsive'],
+        [1, 'Okay lead, in market, has an okay job/okay credit, MAYBE can claritypay, responsive']
+      ].map(function (x) { return '<label><input type="radio" name="hScore" value="' + x[0] + '"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></label>'; }).join('') + '</div></div>' +
       '<div class="hsec">Call recording</div>' +
       '<label class="dz" id="hDrop"></label>' +
       '<div class="hsec">Handoff</div>' +
@@ -1382,10 +1392,11 @@
         if (!v('hName')) throw new Error('Add the prospect’s name');
         if (!v('hTime')) throw new Error('Add the call date and time');
         if (!v('hBucket')) throw new Error('Pick the lead bucket type');
+        if (!r('hScore')) throw new Error('Pick the lead score');
         if (!r('eventAdded') || !r('groupchat') || !r('precallSent')) throw new Error('Answer the 3 yes/no questions');
         flushSales();
         return api('/api/sales', { method: 'POST', body: {
-          action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'), bucket: v('hBucket'),
+          action: 'handoff', setter: v('hSetter'), name: v('hName'), callTime: v('hTime'), bucket: v('hBucket'), score: r('hScore'),
           struggle: v('hStruggle'), experience: v('hExp'), whyNow: v('hWhy'), qualification: v('hQual'), redFlags: v('hRed'),
           eventAdded: r('eventAdded'), groupchat: r('groupchat'), precallSent: r('precallSent'), eventUri: eventUri, callId: callId
         } }).then(function (res) {

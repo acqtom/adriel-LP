@@ -147,6 +147,7 @@ export default handle(async (req, res) => {
       const yn = (v) => (v === true || v === 'yes' ? true : v === false || v === 'no' ? false : null);
       const h = {
         setter: str(b.setter, 60), name: str(b.name, 120), bucket: str(b.bucket, 60),
+        score: [1, 2, 3].includes(Number(b.score)) ? Number(b.score) : null,
         callTime: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.callTime || '') ? b.callTime : null,
         callId: Number.isInteger(Number(b.callId)) && Number(b.callId) > 0 ? Number(b.callId) : null,
         eventUri: typeof b.eventUri === 'string' && b.eventUri.startsWith('https://api.calendly.com/') ? b.eventUri : null,
@@ -157,6 +158,7 @@ export default handle(async (req, res) => {
       if (!h.setter) throw new HttpError(400, 'Pick the setter');
       if (!h.name) throw new HttpError(400, "Add the prospect's name");
       if (!h.callTime) throw new HttpError(400, 'Add the call date and time');
+      if (!h.score) throw new HttpError(400, 'Pick the lead score');
       const m = handoffMsg(h);
       await postSlack('handoff', m.text, m.blocks);
       await sql.query(`insert into sales_handoffs (data) values ($1::jsonb)`, [JSON.stringify(h)]);
