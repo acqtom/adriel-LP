@@ -207,6 +207,7 @@
   .cl{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:13px}
   .cl input{width:17px;height:17px;accent-color:var(--gold);margin:1px 0 0;flex:none;cursor:pointer}
   .cl.done span{text-decoration:line-through;color:var(--soft)}
+  .cl.sub{padding:3px 0 3px 27px;font-size:12.5px}
   .cl-note{margin:8px 0 4px;font-size:12px;color:var(--soft);font-style:italic}
   .reps .empty{background:var(--card);border:1px dashed var(--goldline);border-radius:14px}
 
@@ -949,7 +950,8 @@
   var DEFAULT_CHECKLIST = {
     setter: ["Check today's calendar", "Cancel bookings that don't qualify", 'Confirm booked calls and send pre-call assets',
       'Dial overnight leads', 'Dial new applications within 3 minutes MAX',
-      "Dial the pipeline in this order: booked, replied, applied but didn't book, partials, no-shows and reschedules",
+      'Dial the pipeline in this order', '- Booked / Triage (confirm and check pre-call assets)', '- Reschedules',
+      '- Applied but did not book', '- No shows', '- Partial applications',
       'Redial the old pipeline', 'Make sure the pipeline is updated in the CRM', 'Fill in the scorecard and EOD report'],
     closer: ["Check today's calendar", 'Confirm calls and send pre-call assets', 'Read the application and handoff note before each call',
       'Take your calls', 'Update the pipeline in the CRM', 'Rebook no-shows', 'Book follow-ups and second calls', 'Fill in the scorecard and EOD report']
@@ -1017,6 +1019,20 @@
 
   function repDay(rep) { return S.days[rep.id] || (S.days[rep.id] = { executed: {}, checked: {} }); }
   function repList(rep) { return rep.checklist || DEFAULT_CHECKLIST[rep.role]; }
+  /* Lines starting with "- " are sub-items of the line above. Sub-item ticks are keyed "Parent › Sub". */
+  function clTree(list) {
+    var out = [];
+    list.forEach(function (s) {
+      var m = /^[-\u2013\u2022]\s*(.+)$/.exec(s);
+      if (m && out.length) out[out.length - 1].subs.push(m[1]);
+      else out.push({ t: m ? m[1] : s, subs: [] });
+    });
+    return out;
+  }
+  function subKey(parent, sub) { return parent + ' \u203a ' + sub; }
+  function clDone(item, checked) {
+    return item.subs.length ? item.subs.every(function (x) { return checked[subKey(item.t, x)]; }) : !!checked[item.t];
+  }
   function repById(id) { return S.reps.find(function (r) { return String(r.id) === String(id); }); }
   function reps(role) { return S.reps.filter(function (r) { return r.role === role; }); }
   function mini(label, value, sub) {
@@ -1144,9 +1160,13 @@
         '<div class="lbl"><span>Checklist</span><small><span data-cl-count></span> <button class="link" data-edit-cl>Edit</button></small></div>' +
         '<div class="bar"><span data-cl-bar></span></div>' +
         '<p class="cl-note">Keep Calendly, Slack, WhatsApp and Close notifications on.</p>' +
-        repList(rep).map(function (item) {
-          var on = !!dd.checked[item];
-          return '<label class="cl' + (on ? ' done' : '') + '"><input type="checkbox" data-cl="' + esc(item) + '"' + (on ? ' checked' : '') + '><span>' + esc(item) + '</span></label>';
+        clTree(repList(rep)).map(function (item) {
+          var on = clDone(item, dd.checked);
+          return '<label class="cl' + (on ? ' done' : '') + '"><input type="checkbox" data-cl="' + esc(item.t) + '"' + (on ? ' checked' : '') + '><span>' + esc(item.t) + '</span></label>' +
+            item.subs.map(function (x) {
+              var k = subKey(item.t, x), son = !!dd.checked[k];
+              return '<label class="cl sub' + (son ? ' done' : '') + '"><input type="checkbox" data-cl="' + esc(k) + '" data-parent="' + esc(item.t) + '"' + (son ? ' checked' : '') + '><span>' + esc(x) + '</span></label>';
+            }).join('');
         }).join('') +
       '</div></div></div>';
   }
@@ -1158,7 +1178,7 @@
       var k = n.dataset.kname, g = goals[k];
       n.classList.toggle('ok', g != null && g !== '' && e[k] != null && e[k] !== '' && Number(e[k]) >= Number(g));
     });
-    var list = repList(rep), done = list.filter(function (i) { return repDay(rep).checked[i]; }).length;
+    var list = clTree(repList(rep)), done = list.filter(function (i) { return clDone(i, repDay(rep).checked); }).length;
     el.querySelector('[data-cl-count]').textContent = done + '/' + list.length + ' · ' + (list.length ? Math.round(done / list.length * 100) : 0) + '%';
     el.querySelector('[data-cl-bar]').style.width = (list.length ? done / list.length * 100 : 0) + '%';
   }
@@ -1186,8 +1206,19 @@
       p[el.dataset.goal] = rep.goals[el.dataset.goal] = numVal(el.value);
       queue('rep:' + rep.id, { action: 'updateRep', id: rep.id }, 'goals', p);
     } else if (el.dataset.cl != null && e.type === 'change') {
-      p[el.dataset.cl] = repDay(rep).checked[el.dataset.cl] = el.checked;
-      el.closest('.cl').classList.toggle('done', el.checked);
+      var checked = repDay(rep).checked;
+      var setBox = function (key, on) {
+        p[key] = checked[key] = on;
+        card.querySelectorAll('[data-cl]').forEach(function (b) {
+          if (b.dataset.cl === key) { b.checked = on; b.closest('.cl').classList.toggle('done', on); }
+        });
+      };
+      setBox(el.dataset.cl, el.checked);
+      var item = clTree(repList(rep)).find(function (i) { return i.t === (el.dataset.parent || el.dataset.cl); });
+      if (item && item.subs.length) {
+        if (!el.dataset.parent) item.subs.forEach(function (x) { setBox(subKey(item.t, x), el.checked); });
+        setBox(item.t, clDone(item, checked));
+      }
       queue('day:' + rep.id + ':' + S.day, { action: 'saveDay', repId: rep.id, day: S.day }, 'checked', p);
     } else return;
     updateRep(rep);
@@ -1269,8 +1300,8 @@
   }
 
   function checklistModal(rep) {
-    openModal('<h3>' + esc(rep.name) + '’s checklist</h3><p>One item per line. The same list shows every day.</p>' +
-      '<div class="fld"><textarea class="inp" id="mList" rows="8">' + esc(repList(rep).join('\n')) + '</textarea></div>' +
+    openModal('<h3>' + esc(rep.name) + '’s checklist</h3><p>One item per line. Start a line with “- ” to make it a sub-item of the line above. The same list shows every day.</p>' +
+      '<div class="fld"><textarea class="inp" id="mList" rows="14">' + esc(repList(rep).join('\n')) + '</textarea></div>' +
       btns('Save', '<button type="button" class="btn" data-default>Use default</button>'),
       function (form) {
         var items = form.querySelector('#mList').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);

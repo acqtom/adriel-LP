@@ -34,7 +34,7 @@ function checks(o) {
 }
 function checklist(v) {
   if (!Array.isArray(v)) throw new HttpError(400, 'Bad checklist');
-  return v.map((s) => str(s, 200)).filter(Boolean).slice(0, 30);
+  return v.map((s) => str(s, 200)).filter(Boolean).slice(0, 50);
 }
 function slotPatch(o) {
   const out = {};
