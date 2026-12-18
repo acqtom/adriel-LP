@@ -58,6 +58,7 @@
   /* ---------- cards ---------- */
   .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .grid--5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .grid--6{grid-template-columns:repeat(6,minmax(0,1fr))}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 14px 13px;position:relative;min-height:84px}
   .card--span2{grid-column:span 2}
   .card--hi{background:linear-gradient(135deg,#b9993f,#a88a35);border-color:transparent;color:#fff}
@@ -250,8 +251,9 @@
   .modal__btns div{display:flex;gap:8px;margin-left:auto}
   .modal__err{color:var(--bad);font-size:12px;min-height:0;margin-top:8px}
 
-  @media (max-width:1300px){ .grid--5{grid-template-columns:repeat(3,minmax(0,1fr))} }
-  @media (max-width:1100px){ .grid,.grid--5{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:1600px){ .grid--6{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  @media (max-width:1300px){ .grid--5,.grid--6{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:1100px){ .grid,.grid--5,.grid--6{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:760px){
     .app{grid-template-columns:minmax(0,1fr)}
     .side{position:static;height:auto;padding:12px 16px}
@@ -260,7 +262,7 @@
     .side__foot{margin-top:12px;display:grid;grid-template-columns:1fr 1fr}
     .side__check{grid-column:1/-1}
     .main{padding:18px 16px 32px}
-    .grid,.grid--5{grid-template-columns:1fr}
+    .grid,.grid--5,.grid--6{grid-template-columns:1fr}
     .card--span2{grid-column:auto}
     .drop{grid-template-columns:1fr 70px}
     .drop__bar{grid-column:1/-1;grid-row:2}
@@ -347,7 +349,7 @@
 
       <div id="dashBody">
         <h2>Ad metrics</h2>
-        <div class="grid grid--5" id="adCards"></div>
+        <div class="grid grid--6" id="adCards"></div>
         <p class="note" id="adNote"></p>
 
         <div class="panel">
@@ -731,7 +733,9 @@
       card({ label: 'Ad retention rate', value: pct(ok ? ratio(m.thruplays, m.views3s) : null), sub: 'ThruPlays ÷ 3-second views' }),
       card({ label: 'Cost per lead', value: money(per(c.submitted)), sub: int(c.submitted) + ' form submits' }),
       card({ label: 'Cost per call', value: money(per(c.booked)), sub: int(c.booked) + ' calls booked' }),
-      card({ label: 'Cost per qualified call', value: money(per(c.qualified)), sub: int(c.qualified) + ' booked (' + esc(d.qualifiedLabel) + ')', hi: true })
+      card({ label: 'Cost per qualified call', value: money(per(c.qualified)), sub: int(c.qualified) + ' booked (' + esc(d.qualifiedLabel) + ')', hi: true }),
+      card({ label: 'Cash collected', value: money(d.cash || 0), sub: 'From the closers\u2019 daily numbers' }),
+      card({ label: 'ROAS', value: spend ? (d.cash / spend).toFixed(2) + 'x' : '\u2013', sub: 'Cash collected \u00f7 ad spend' })
     ].join('');
 
     var note = 'Ad metrics cover every device and source for ' + d.range.from + ' to ' + d.range.to;

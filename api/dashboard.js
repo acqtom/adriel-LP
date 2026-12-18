@@ -14,7 +14,7 @@ export default handle(async (req, res) => {
   const sql = await db();
   await sweepDropoffs(sql);
 
-  const [funnel, counts, meta, channels, vslStart, metaAds, site] = await Promise.all([
+  const [funnel, counts, meta, channels, vslStart, metaAds, site, [cashRow]] = await Promise.all([
     funnelStats(sql, filters),
     adCounts(sql, range),
     metaInsights(sql, range.from, range.to),
@@ -22,9 +22,12 @@ export default handle(async (req, res) => {
     vslTrackingStart(sql),
     metaAdInsights(sql, range.from, range.to),
     siteCountsByAd(sql, range),
+    // Revenue for ROAS: the "Cash collected today" numbers reps enter on the Sales team page.
+    sql.query(`select coalesce(sum(case when jsonb_typeof(executed->'cash') = 'number' then (executed->>'cash')::numeric end), 0) as cash
+               from sales_rep_days where day between $1 and $2`, [range.from, range.to]),
   ]);
   const ads = (metaAds.ads || []).map((a) => ({ ...a, ...(site[a.name] || { leads: 0, calls: 0, qualified: 0 }) }))
     .sort((a, b) => b.spend - a.spend);
 
-  json(res, 200, { range, timezone: TZ, qualifiedLabel: QUALIFIED_LABEL, meta, ads, adsError: metaAds.error || null, counts, funnel, channels, vslStart });
+  json(res, 200, { range, timezone: TZ, qualifiedLabel: QUALIFIED_LABEL, meta, ads, adsError: metaAds.error || null, cash: Number(cashRow?.cash || 0), counts, funnel, channels, vslStart });
 });
