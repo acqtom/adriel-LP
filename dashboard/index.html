@@ -716,6 +716,13 @@
     var ok = m.configured && m.spend != null;
     var spend = ok ? m.spend : null;
     var per = function (n) { return spend != null && n ? spend / n : null; };
+    /* Revenue: Stripe when connected, otherwise the closers' "Cash collected today" entries. */
+    var st = d.stripe || {}, cash, cashSub;
+    if (st.connected && st.cash != null) {
+      cash = st.cash;
+      cashSub = 'Stripe, ' + int(st.payments) + ' payment' + (st.payments === 1 ? '' : 's') + ' (minus refunds)' + (st.stale ? ' \u00b7 last good number' : '');
+    } else if (st.connected && st.error) { cash = null; cashSub = '<span class="note--warn">' + esc(st.error) + '</span>'; }
+    else { cash = d.cash || 0; cashSub = 'From the closers\u2019 daily numbers'; }
 
     /* channel options */
     var sel = $('#fChannel'), cur = F.channel, opts = d.channels.slice();
@@ -734,8 +741,8 @@
       card({ label: 'Cost per lead', value: money(per(c.submitted)), sub: int(c.submitted) + ' form submits' }),
       card({ label: 'Cost per call', value: money(per(c.booked)), sub: int(c.booked) + ' calls booked' }),
       card({ label: 'Cost per qualified call', value: money(per(c.qualified)), sub: int(c.qualified) + ' booked (' + esc(d.qualifiedLabel) + ')', hi: true }),
-      card({ label: 'Cash collected', value: money(d.cash || 0), sub: 'From the closers\u2019 daily numbers' }),
-      card({ label: 'ROAS', value: spend ? (d.cash / spend).toFixed(2) + 'x' : '\u2013', sub: 'Cash collected \u00f7 ad spend' })
+      card({ label: 'Cash collected', value: money(cash), sub: cashSub }),
+      card({ label: 'ROAS', value: spend && cash != null ? (cash / spend).toFixed(2) + 'x' : '\u2013', sub: 'Cash collected \u00f7 ad spend' })
     ].join('');
 
     var note = 'Ad metrics cover every device and source for ' + d.range.from + ' to ' + d.range.to;
