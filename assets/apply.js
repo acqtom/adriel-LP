@@ -76,6 +76,17 @@
       contact: { name: a.name || null, email: a.email || null, phone: fullPhone() || null } };
     return post('/api/form', body);
   }
+  /* Outside portal: every question exactly as shown -> their answer. Never blocks the form. */
+  function toPortal(event) {
+    try {
+      var a = S.answers, answers = {};
+      QUESTIONS.forEach(function (q) {
+        var v = q.type === 'phone' ? fullPhone() : Array.isArray(a[q.key]) ? a[q.key].join('; ') : a[q.key];
+        if (v || event === 'submitted') answers[q.title] = v || '';
+      });
+      window.phPortal.send(event, { email: a.email, name: a.name, phone: fullPhone(), answers: answers });
+    } catch (e) {}
+  }
   function device() {
     return ((window.matchMedia && matchMedia('(max-width: 760px)').matches) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) ? 'mobile' : 'desktop';
   }
@@ -95,6 +106,7 @@
     if (S.started) return;
     S.started = true; S.startedAt = Date.now(); persist();
     save(1, false);
+    toPortal('started');
     try { if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Application Form Open' }); } catch (e) {}
   }
 
@@ -225,6 +237,7 @@
     var noCal = !!(q.noCalendar && S.answers[q.key] === q.noCalendar);
     S.end = noCal ? 'thanks' : 'calendar'; persist();
     save(N, true, noCal);
+    toPortal('submitted');
     go();
   }
   function back() { current(); if (S.i > 0) { S.i--; persist(); go(); } }
