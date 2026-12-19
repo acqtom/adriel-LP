@@ -76,9 +76,10 @@
       contact: { name: a.name || null, email: a.email || null, phone: fullPhone() || null } };
     return post('/api/form', body);
   }
+  /* The phone number itself is never sent to the portal, only that the question was answered. */
   function answerText(q) {
     var v = S.answers[q.key];
-    return q.type === 'phone' ? fullPhone() : Array.isArray(v) ? v.join('; ') : v;
+    return q.type === 'phone' ? (fullPhone() ? 'Provided' : '') : Array.isArray(v) ? v.join('; ') : v;
   }
   /* Outside portal: everything answered so far (half-typed answers are left out), after each question. */
   function answeredToPortal() {
@@ -90,7 +91,7 @@
         list.push({ q: q.title, a: v });
         if (q.contact) contact[q.key] = v;
       });
-      if (list.length) window.phPortal.answered({ answers: list, email: contact.email, name: contact.name, phone: contact.phone });
+      if (list.length) window.phPortal.answered({ answers: list, email: contact.email, name: contact.name });
     } catch (e) {}
   }
   /* Outside portal: every question exactly as shown -> their answer. Never blocks the form. */
@@ -101,7 +102,7 @@
         var v = answerText(q);
         if (v || event === 'submitted') answers[q.title] = v || '';
       });
-      window.phPortal.send(event, { email: a.email, name: a.name, phone: fullPhone(), answers: answers });
+      window.phPortal.send(event, { email: a.email, name: a.name, answers: answers });
     } catch (e) {}
   }
   function device() {

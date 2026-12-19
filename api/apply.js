@@ -5,6 +5,11 @@ import { handle, json, readBody, str } from '../lib/http.js';
 const PORTAL_URL = 'https://portal.inevitableacq.com/api/apply';
 const TIMEOUT_MS = 8000;
 
+// Phone numbers never go to the portal (see the privacy policy). The phone question itself stays in the
+// answers, with this in place of the number, so the portal can still see who got past it.
+const PHONE_ANSWER = 'Provided';
+const answerFor = (q, a) => (a && /phone/i.test(q) ? PHONE_ANSWER : a);
+
 // Copies a flat { text: text } object, dropping anything else and capping its size.
 function textMap(o, maxKeys, maxKey, maxVal) {
   const out = {};
@@ -19,7 +24,7 @@ function textMap(o, maxKeys, maxKey, maxVal) {
 function answerList(list) {
   return (Array.isArray(list) ? list : []).slice(0, 50)
     .filter((x) => x && typeof x.q === 'string' && typeof x.a === 'string' && x.q && x.a)
-    .map((x) => ({ q: x.q.slice(0, 500), a: x.a.slice(0, 5000) }));
+    .map((x) => ({ q: x.q.slice(0, 500), a: answerFor(x.q, x.a.slice(0, 5000)) }));
 }
 
 function sameSite(req) {
@@ -45,9 +50,9 @@ export default handle(async (req, res) => {
     ? { id, event, page, params: textMap(b.params, 50, 200, 2000) }
     : answered
     // email, name and phone only once they've been typed (undefined is left out of the JSON)
-    ? { id, event, answers: answered, email: str(b.email, 200) || undefined, name: str(b.name, 120) || undefined, phone: str(b.phone, 40) || undefined }
-    : { id, event, email: str(b.email, 200) || '', name: str(b.name, 120) || '', phone: str(b.phone, 40) || '',
-        answers: textMap(b.answers, 50, 500, 5000), page };
+    ? { id, event, answers: answered, email: str(b.email, 200) || undefined, name: str(b.name, 120) || undefined }
+    : { id, event, email: str(b.email, 200) || '', name: str(b.name, 120) || '',
+        answers: Object.fromEntries(Object.entries(textMap(b.answers, 50, 500, 5000)).map(([q, a]) => [q, answerFor(q, a)])), page };
 
   // The visitor's page never waits on this. A portal problem is logged and goes no further.
   let ok = false;

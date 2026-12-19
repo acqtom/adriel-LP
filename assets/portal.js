@@ -35,12 +35,12 @@
 
   window.phPortal = {
     send: function (event, d) {
-      inOrder({ id: id('ph_portal_app'), event: event, email: d.email || '', name: d.name || '', phone: d.phone || '',
+      inOrder({ id: id('ph_portal_app'), event: event, email: d.email || '', name: d.name || '',
         answers: d.answers || {}, page: get('ph_landing') });
     },
     /* d.answers: [{ q, a }, ...], every question answered so far */
     answered: function (d) {
-      inOrder({ id: id('ph_portal_app'), event: 'answered', answers: d.answers, email: d.email, name: d.name, phone: d.phone });
+      inOrder({ id: id('ph_portal_app'), event: 'answered', answers: d.answers, email: d.email, name: d.name });
     }
   };
 
