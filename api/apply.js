@@ -15,6 +15,13 @@ function textMap(o, maxKeys, maxKey, maxVal) {
   return out;
 }
 
+// [{ q, a }, ...] in form order, for the "answered" event.
+function answerList(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 50)
+    .filter((x) => x && typeof x.q === 'string' && typeof x.a === 'string' && x.q && x.a)
+    .map((x) => ({ q: x.q.slice(0, 500), a: x.a.slice(0, 5000) }));
+}
+
 function sameSite(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -27,12 +34,18 @@ export default handle(async (req, res) => {
   const b = readBody(req);
   const { id, event } = b;
   if (typeof id !== 'string' || !/^[\w-]{8,80}$/.test(id)) return json(res, 400, { error: 'Bad id' });
-  if (!['started', 'submitted', 'visit'].includes(event)) return json(res, 400, { error: 'Bad event' });
+  if (!['started', 'answered', 'submitted', 'visit'].includes(event)) return json(res, 400, { error: 'Bad event' });
   const page = str(b.page, 4000) || '';
-  if (!/^https?:\/\//.test(page)) return json(res, 400, { error: 'Bad page' });
+  if (event !== 'answered' && !/^https?:\/\//.test(page)) return json(res, 400, { error: 'Bad page' });
+
+  const answered = event === 'answered' ? answerList(b.answers) : null;
+  if (answered && !answered.length) return json(res, 400, { error: 'No answers' });
 
   const body = event === 'visit'
     ? { id, event, page, params: textMap(b.params, 50, 200, 2000) }
+    : answered
+    // email, name and phone only once they've been typed (undefined is left out of the JSON)
+    ? { id, event, answers: answered, email: str(b.email, 200) || undefined, name: str(b.name, 120) || undefined, phone: str(b.phone, 40) || undefined }
     : { id, event, email: str(b.email, 200) || '', name: str(b.name, 120) || '', phone: str(b.phone, 40) || '',
         answers: textMap(b.answers, 50, 500, 5000), page };
 

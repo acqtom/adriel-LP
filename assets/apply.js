@@ -76,12 +76,29 @@
       contact: { name: a.name || null, email: a.email || null, phone: fullPhone() || null } };
     return post('/api/form', body);
   }
+  function answerText(q) {
+    var v = S.answers[q.key];
+    return q.type === 'phone' ? fullPhone() : Array.isArray(v) ? v.join('; ') : v;
+  }
+  /* Outside portal: everything answered so far (half-typed answers are left out), after each question. */
+  function answeredToPortal() {
+    try {
+      var list = [], contact = {};
+      QUESTIONS.forEach(function (q) {
+        var v = answerText(q);
+        if (!v || problem(q)) return;
+        list.push({ q: q.title, a: v });
+        if (q.contact) contact[q.key] = v;
+      });
+      if (list.length) window.phPortal.answered({ answers: list, email: contact.email, name: contact.name, phone: contact.phone });
+    } catch (e) {}
+  }
   /* Outside portal: every question exactly as shown -> their answer. Never blocks the form. */
   function toPortal(event) {
     try {
       var a = S.answers, answers = {};
       QUESTIONS.forEach(function (q) {
-        var v = q.type === 'phone' ? fullPhone() : Array.isArray(a[q.key]) ? a[q.key].join('; ') : a[q.key];
+        var v = answerText(q);
         if (v || event === 'submitted') answers[q.title] = v || '';
       });
       window.phPortal.send(event, { email: a.email, name: a.name, phone: fullPhone(), answers: answers });
@@ -228,6 +245,7 @@
     if (err) { var e = document.getElementById('pa-err'); e.textContent = err; shake(); return; }
     if (q.type === 'phone' && dial() === '+1') S.answers.phone = fmtUS(digits(S.answers.phone).replace(/^1(?=\d{10}$)/, ''));
     markStarted();
+    answeredToPortal();
     if (S.i < N - 1) {
       S.i++; persist();
       save(S.i + 1, false);
